@@ -77,7 +77,7 @@ export default function RegisterDialog({ onClose, onSwitch }: { onClose: () => v
   }
 
   return (
-    <Modal title="註冊帳號" onClose={onClose}>
+    <Modal title="註冊帳號" onClose={onClose} className="dialog--register">
       <form onSubmit={handleSubmit} noValidate>
         <Field label="電子郵件" type="email" autoComplete="email" placeholder="輸入電子郵件"
           value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
@@ -91,7 +91,7 @@ export default function RegisterDialog({ onClose, onSwitch }: { onClose: () => v
             {pending ? '註冊中…' : '註冊'}
           </button>
         </div>
-        <button type="button" className="btn btn--ghost" style={{ width: '100%', marginTop: 16 }}
+        <button type="button" className="btn btn--ghost auth-switch"
           onClick={() => onSwitch()}>已有帳號？登入</button>
       </form>
     </Modal>

@@ -4,6 +4,7 @@ import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/AuthContext'
 import Modal from '../../components/Modal'
 import { Field } from '../../components/Field'
+import DateTimeField from '../../components/DateTimeField'
 import { toMessage } from '../../lib/errors'
 import { fromTaipeiInput, toTaipeiInput } from '../../lib/stage'
 import type { Capsule } from '../../lib/types'
@@ -85,19 +86,21 @@ export default function CapsuleFormDialog(props: Props) {
 
   const heading = `${editing ? '編輯' : '建立'}${isGroup ? '群組' : '個人'}星球`
   return (
-    <Modal title={heading} onClose={props.onClose}>
+    <Modal title={heading} onClose={props.onClose} className="dialog--capsule-form">
       <form onSubmit={handleSubmit} noValidate>
-        {props.groupName && <p className="form-note" style={{ marginBottom: 20 }}>{props.groupName}</p>}
-        <Field label="膠囊名稱" placeholder={isGroup ? '給一年後的大家' : '給未來的我'} autoFocus
+        <Field label="星球名稱" placeholder={isGroup ? '給一年後的大家' : '給未來的我'} autoFocus
           value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} />
-        <Field label="投稿截止時間" type="datetime-local"
+        <DateTimeField label="投稿截止時間"
           min={editing ? toTaipeiInput(editing.deadline_at) : undefined}
-          value={deadline} onChange={(e) => setDeadline(e.target.value)} error={errors.deadline} />
-        <Field label="解鎖時間" type="datetime-local"
+          value={deadline} onChange={setDeadline} error={errors.deadline}
+          validate={(next) => !editing && new Date(fromTaipeiInput(next)).getTime() <= Date.now()
+            ? '投稿截止時間要晚於現在' : unlock && next >= unlock ? '投稿截止時間須早於解鎖時間' : undefined} />
+        <DateTimeField label="解鎖時間"
           min={editing ? toTaipeiInput(editing.unlock_at) : deadline || undefined}
-          value={unlock} onChange={(e) => setUnlock(e.target.value)} error={errors.unlock} />
+          value={unlock} onChange={setUnlock} error={errors.unlock}
+          validate={(next) => deadline && next <= deadline ? '投稿截止時間須早於解鎖時間' : undefined} />
         <p className="form-note">
-          投稿截止時間須早於解鎖時間{editing ? '；兩個時間都只能延後，不能提前。' : '。'}（台灣時間）
+          投稿截止時間須早於解鎖時間{editing ? '；兩個時間都只能延後，不能提前。' : '。'}
         </p>
         {errors.form && <p className="field__error">{errors.form}</p>}
         <div className="dialog__actions">

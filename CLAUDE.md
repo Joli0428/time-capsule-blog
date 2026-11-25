@@ -1,18 +1,33 @@
 # 拾光星群 Starlight Memories — Shared Time Capsule Blog Front End
 Users: friends who write time capsules for their future selves, alone or in groups.
-Stack: React + Vite + TypeScript + Supabase (supabase-js, Supabase Auth) + react-router-dom
+Stack: React + Vite + TypeScript + Motion + Three.js + Supabase (supabase-js, Supabase Auth) + react-router-dom
 
 ## Design
-- Figma: 資料庫應用 (Copy), page "02｜UI Prototype". Follow its pages, overlays and states.
+- Figma: 資料庫應用, page "02｜UI Prototype". Follow its pages, overlays and states,
+  with the current user-approved layout and wording in this codebase taking precedence.
 - UI words: a capsule is a 星球 (planet); a group or the personal space is a 星群;
   the overview page is 星群總覽, the personal page is 我的星群, create = 建立星球.
 - Routes: / (landing, login/register overlays), /overview, /personal,
   /groups/:groupId, /capsules/:capsuleId (one page for personal and group capsules,
   three states by time), /about.
-- Navbar on logged-in pages: 星群總覽 | 專案介紹 | 登出 | username.
-- Planets are flat (CSS/SVG) for now; a three.js rotating planet comes later, so keep
-  the planet in its own component.
-- Use native date-time inputs for now; a custom picker comes later.
+- Navbar on logged-in application pages: 星群總覽 | 專案介紹 | 登出 | username.
+  The landing page keeps its public header and its 註冊 / 登入 buttons.
+- Planet lists use SVG; detail pages use the draggable Three.js planet with an SVG fallback.
+  The homepage uses HeroPlanet3D for vertical Y-axis rotation, with Motion for floating.
+  UI actions and content are called 投稿; show complete usernames, wrapping and fitting
+  the text rather than adding an ellipsis.
+- DateTimeField implements the Figma calendar and hour/minute overlays in Taiwan time.
+- Reuse src/styles/tokens.css for colors, typography, geometry and interaction states.
+- The logo returns to /; logged-in users can also view the landing page.
+- Motion is implemented with motion/react. Animation values come from tokens.css;
+  respect prefers-reduced-motion. SiteLayout owns the single fixed Navbar outside route
+  transitions. Moving content up by 4px hides it; reversing by 4px reveals it.
+- Dialogs fit within the viewport. Reuse the compact form and submission styles, preserve
+  hover/shadow clearance, and allow necessary vertical scrolling rather than clipping controls.
+  Submission dialogs omit the planet name; planet forms omit the group/personal-space name.
+- CapsuleList uses subscribeStageChanges in src/lib/stageTimer.ts to update badges at
+  the nearest deadline/unlock boundary and on tab/window resume. The detail page reloads
+  readable data at a stage boundary. Do not replace database authorization with UI timers.
 
 ## Database schema (do not change)
 Supabase project: time-capsule-final. RLS is ON for every table.
@@ -103,7 +118,7 @@ These functions use the logged-in user (auth.uid()); never pass a user id.
 - Check error after every Supabase call; show error.message (translated in src/lib/errors.ts).
 - capsule and app_user are linked twice (capsule.user_id, and through submission), so a
   nested select from capsule MUST name the FK: app_user!capsule_user_id_fkey(username).
-  Without it PostgREST answers PGRST201 "more than one relationship was found".
+  Select the creator relationship explicitly rather than relying on implicit FK selection.
 - Do not store a capsule status. Derive the stage from the time:
   now < deadline_at: submitting; deadline_at <= now < unlock_at: waiting to unlock;
   now >= unlock_at: unlocked. Recompute after rescheduling and refresh open pages
@@ -127,29 +142,38 @@ These functions use the logged-in user (auth.uid()); never pass a user id.
 US1 Sign up: a form with email, password and username; validate required fields,
     email format and nonblank username; rpc('is_username_available') then
     supabase.auth.signUp with username in options.data; show error.message on failure;
-    then go to Log in.
+    then go to /overview if signUp returns a session, otherwise show the email-confirmation
+    notice and switch to the login dialog.
 US2 Log in / Log out: a form with email and password; validate required fields and
     email format; supabase.auth.signInWithPassword; show error.message on failure;
-    then go to My capsules. A Log out button on every logged-in page ->
-    supabase.auth.signOut(), then back to Log in.
-US3 Personal capsules: a My capsules page listing capsules where group_id is null
-    and user_id is the current user (title, deadline_at, unlock_at, stage); a form to
+    then go to /overview. Log out from the application navbar ->
+    supabase.auth.signOut(), then return to /.
+US3 Personal capsules: a 我的星群 page listing capsules where group_id is null
+    and user_id is the current user (title and stage on cards, times on the detail page); a form to
     create one; Edit (title, later times only) shown only before unlock_at; Delete
     always shown to the creator; one submission per capsule with a text box, editable
-    until deadline_at; before unlock_at show "Unlocks at ..." in the review area;
-    after unlock_at show the submission content and updated_at.
+    until deadline_at. The detail page shows deadline/unlock dates and the stage.
+    After unlock_at, selecting a submission opens its content and updated_at in a reading dialog.
     List: .from('capsule').select('..., app_user!capsule_user_id_fkey(username)')
     .is('group_id', null).eq('user_id', me); tiles from rpc('get_capsule_contributors').
-US4 Groups: a My groups page listing the user's groups with role
+US4 Groups: 星群總覽 lists the user's groups
     (nested select group_member -> app_group(group_id, group_name, invite_code));
+    roles are displayed in the members drawer;
     create a group -> rpc('create_group') and show its invite_code with a Copy button;
     join with an invite code -> rpc('join_group'); a Leave button only for members
     (delete own group_member row); a Delete button only for the creator
     (delete app_group; it cascades).
-US5 Group capsules: on a group page, list capsules (title, deadline_at, unlock_at,
-    stage) with .from('capsule').select().eq('group_id', ...); a form to create one;
+US5 Group capsules: on a group page, list capsules (title, stage and creator;
+    deadline/unlock dates are on the detail page) with .from('capsule').select().eq('group_id', ...); a form to create one;
     Edit / Delete only for the capsule's creator (Edit only before unlock_at); one
-    submission per member with a text box, editable until deadline_at; before
-    unlock_at show "Unlocks at ..." and never show others' submissions; after
-    unlock_at list all submissions with author username
+    submission per member with a text box, editable until deadline_at. Before
+    unlock_at, show dates and stage but never expose others' submission contents. After
+    unlock_at, selecting a submission opens its content with the author username
     (rpc('get_capsule_contributors') for names; .from('submission') for content).
+
+
+## Validation
+- Run npm run lint, npm run build, and
+  node --experimental-strip-types --test tests/*.test.mjs.
+- Local unit tests cover Navbar scroll thresholds, list stage scheduling/resume, and
+  complete username layout. They do not establish live Supabase or browser acceptance.

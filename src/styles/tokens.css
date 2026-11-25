@@ -17,7 +17,7 @@
 
   /* swatch names and hex labels disagree in Figma; values below follow the screens */
   --action-primary: #d8c8e9;     /* light lilac button, e.g. 新增我的投稿 */
-  --action-warning: #79658e;     /* dark purple button, e.g. 刪除星球 */
+  --action-warning: #80638e;     /* UI Kit / Control / Button / warning */
   --tile-lilac: #eee5f6;
   --tile-blush: #ebd5e2;
   --feedback-error: #80638e;     /* used by Figma error texts */
@@ -31,4 +31,75 @@
   --font-size-content: 26px;
   --page-padding: 64px;
   --content-width: 1312px;
+
+  /* UI Kit interactive variants: 107:48–117:266. */
+  --action-primary-hover: #cbb5e2;
+  --action-secondary-hover: #f0e7f8;
+  --action-ghost-hover: var(--tile-lilac);
+  --action-warning-hover: #72547f;
+  --shadow-raised-warning: 0 4px 0 #604c6e;
+  --planet-outline: #ae99c1;
+  --planet-shadow: #b4a0c7;
+  --planet-crater: #efe8f5;
+  --planet-create-background: #fbf6fb;
+  --motion-duration: 200ms;
+  --motion-duration-page: 420ms;
+  --motion-stagger: 60ms;
+  --motion-distance: 20px;
+  --motion-tap-scale: .97;
+  --motion-hover-scale: 1.02;
+  --motion-float-distance: 16px;
+  --motion-float-duration: 6000ms;
+  --motion-planet-spin-duration: 36000ms;
+  --motion-easing: ease-out;
+  --interactive-scale: 1.06;
+  --arrow-shift: 4px;
+  --focus-ring: 2px solid var(--action-warning);
+  --radius-card: 20px;
+  --radius-picker: 24px;
+  --radius-textarea: 28px;
+  --radius-pill: 999px;
+  --font-size-small: 16px;
+  --line-height-body: 1.55;
+  --control-height: 52px;
+  --input-height: 54px;
+  --icon-button-size: 48px;
+  --dialog-width: 620px;
+  --submission-dialog-width: 520px;
+  --submission-dialog-height: min(560px, calc(100dvh - 48px));
+  --submission-dialog-padding-x: 36px;
+  --submission-hover-space: 10px;
+  --dialog-padding: 40px;
+  --drawer-width: 660px;
+  --picker-width: 480px;
+  --picker-font-size: 18px;
+  --picker-title-size: 22px;
+  --picker-control-height: 40px;
+  --calendar-width: 392px;
+  --calendar-day-height: 36px;
+  --calendar-day-size: 34px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-7: 64px;
+  --navbar-height: 87px;
+  --page-header-offset: 81px;
+  --overview-header-offset: 32px;
+  --carousel-top: 24px;
+  --carousel-padding-y: 16px;
+  --cluster-art-height: 260px;
+  --page-bottom-compact: 24px;
+  --cluster-width: 360px;
+  --planet-card-width: 300px;
+  --planet-detail-size: clamp(180px, calc(100svh - 360px), 360px);
+  --planet-footer-group-gap: var(--space-5);
+  --planet-footer-action-gap: var(--space-1);
+  --landing-copy-width: 720px;
+  --landing-art-size: 470px;
+  --landing-top: 48px;
+  --landing-inset: 28px;
+  --opacity-disabled: .5;
 }
