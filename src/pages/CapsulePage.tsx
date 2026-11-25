@@ -43,7 +43,7 @@ export default function CapsulePage() {
     // 1. the planet + creator + group name (nested select follows the FKs)
     const { data, error } = await supabase
       .from('capsule')
-      .select('capsule_id, group_id, user_id, title, deadline_at, unlock_at, app_user(username), app_group(group_name)')
+      .select('capsule_id, group_id, user_id, title, deadline_at, unlock_at, app_user!capsule_user_id_fkey(username), app_group(group_name)')
       .eq('capsule_id', id)
       .maybeSingle()
     if (error) {

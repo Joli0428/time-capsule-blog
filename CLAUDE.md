@@ -100,7 +100,10 @@ These functions use the logged-in user (auth.uid()); never pass a user id.
 - Writes to several tables: always call a function with rpc().
 - Use the client in src/supabaseClient.ts; do not create another.
 - Never put a secret / service_role key in the front end; use only the publishable key in .env.
-- Check error after every Supabase call; show error.message.
+- Check error after every Supabase call; show error.message (translated in src/lib/errors.ts).
+- capsule and app_user are linked twice (capsule.user_id, and through submission), so a
+  nested select from capsule MUST name the FK: app_user!capsule_user_id_fkey(username).
+  Without it PostgREST answers PGRST201 "more than one relationship was found".
 - Do not store a capsule status. Derive the stage from the time:
   now < deadline_at: submitting; deadline_at <= now < unlock_at: waiting to unlock;
   now >= unlock_at: unlocked. Recompute after rescheduling and refresh open pages
@@ -135,6 +138,8 @@ US3 Personal capsules: a My capsules page listing capsules where group_id is nul
     always shown to the creator; one submission per capsule with a text box, editable
     until deadline_at; before unlock_at show "Unlocks at ..." in the review area;
     after unlock_at show the submission content and updated_at.
+    List: .from('capsule').select('..., app_user!capsule_user_id_fkey(username)')
+    .is('group_id', null).eq('user_id', me); tiles from rpc('get_capsule_contributors').
 US4 Groups: a My groups page listing the user's groups with role
     (nested select group_member -> app_group(group_id, group_name, invite_code));
     create a group -> rpc('create_group') and show its invite_code with a Copy button;
@@ -147,4 +152,4 @@ US5 Group capsules: on a group page, list capsules (title, deadline_at, unlock_a
     submission per member with a text box, editable until deadline_at; before
     unlock_at show "Unlocks at ..." and never show others' submissions; after
     unlock_at list all submissions with author username
-    (nested select: content, updated_at, app_user(username)).
+    (rpc('get_capsule_contributors') for names; .from('submission') for content).

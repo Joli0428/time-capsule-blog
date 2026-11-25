@@ -29,7 +29,7 @@ export default function CapsuleList({ groupId, groupName }: { groupId: number | 
     async function load() {
       let query = supabase
         .from('capsule')
-        .select('capsule_id, group_id, user_id, title, deadline_at, unlock_at, app_user(username), app_group(group_name)')
+        .select('capsule_id, group_id, user_id, title, deadline_at, unlock_at, app_user!capsule_user_id_fkey(username), app_group(group_name)')
         .order('unlock_at')
       query = groupId === null ? query.is('group_id', null).eq('user_id', me!) : query.eq('group_id', groupId)
       const { data, error } = await query
