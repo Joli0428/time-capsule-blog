@@ -1,0 +1,29 @@
+/* Design tokens from Figma (03｜UI Kit & 色票 + variables). Change colours here only. */
+@import url('https://fonts.googleapis.com/css2?family=Huninn&display=swap');
+
+:root {
+  --font-family: 'Huninn', 'PingFang TC', 'Noto Sans TC', sans-serif;
+  --font-size-logo: 26px;
+  --font-size-heading: 40px;
+  --font-size-subheading: 28px;
+  --font-size-body: 22px;
+  --font-size-caption: 18px;
+
+  --background: #fffcff;
+  --surface: #ffffff;
+  --border-default: #e4d8ec;
+  --text-primary: #514358;
+  --text-secondary: #77687d;
+
+  /* swatch names and hex labels disagree in Figma; values below follow the screens */
+  --action-primary: #d8c8e9;     /* light lilac button, e.g. 新增我的投稿 */
+  --action-warning: #79658e;     /* dark purple button, e.g. 刪除星球 */
+  --tile-lilac: #eee5f6;
+  --tile-blush: #ebd5e2;
+  --feedback-error: #b5475d;
+
+  --radius: 40px;
+  --shadow-raised: 0 4px 0 #d8cbdf;
+  --page-padding: 64px;
+  --content-width: 1312px;
+}
