@@ -37,7 +37,7 @@ export default function LoginDialog({ onClose, onSwitch, notice }: { onClose: ()
   }
 
   return (
-    <Modal title="登入" onClose={onClose}>
+    <Modal title="登入" onClose={onClose} className="dialog--login">
       {notice && <p className="notice">{notice}</p>}
       <form onSubmit={handleSubmit} noValidate>
         <Field label="電子郵件" type="email" autoComplete="email" placeholder="輸入電子郵件"
@@ -50,8 +50,8 @@ export default function LoginDialog({ onClose, onSwitch, notice }: { onClose: ()
             {pending ? '登入中…' : '登入'}
           </button>
         </div>
-        <button type="button" className="btn btn--ghost" style={{ width: '100%', marginTop: 16 }}
-          onClick={onSwitch}>還沒有帳號？註冊</button>
+        <button type="button" className="btn btn--ghost auth-switch"
+          onClick={onSwitch}>尚未註冊？建立帳號</button>
       </form>
     </Modal>
   )

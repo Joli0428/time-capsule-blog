@@ -9,12 +9,14 @@ import GroupPage from './pages/GroupPage'
 import CapsulePage from './pages/CapsulePage'
 import AboutPage from './pages/AboutPage'
 import NotFoundPage from './pages/NotFoundPage'
+import SiteLayout from './components/SiteLayout'
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route element={<SiteLayout />}>
           <Route path="/" element={<LandingPage />} />
           <Route
             element={
@@ -33,6 +35,7 @@ export default function App() {
             <Route path="/about" element={<AboutPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
+          </Route>
         </Routes>
       </BrowserRouter>
     </AuthProvider>

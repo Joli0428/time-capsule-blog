@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
@@ -44,9 +45,9 @@ export default function OverviewPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header page-header--overview">
         <h1 className="page-title">星群總覽</h1>
-        <div style={{ display: 'flex', gap: 20 }}>
+        <div className="page-header__actions">
           <button className="btn btn--secondary" onClick={() => setDialog('create')}>建立群組</button>
           <button className="btn btn--secondary" onClick={() => setDialog('join')}>邀請碼加入</button>
         </div>
@@ -59,16 +60,16 @@ export default function OverviewPage() {
         <>
           <Carousel>
             <button className="object-card object-card--cluster" onClick={() => navigate('/personal')}>
-              <span className="object-card__art" style={{ height: 300 }}>
-                <img src={personalArt} alt="" width={220} height={215} />
+              <span className="object-card__art cluster-art cluster-art--personal">
+                <img src={personalArt} alt="" />
               </span>
               <span className="object-card__name">我的星群</span>
             </button>
             {groups.map((g, i) => (
               <button key={g.app_group.group_id} className="object-card object-card--cluster"
                 onClick={() => navigate(`/groups/${g.app_group.group_id}`)}>
-                <span className="object-card__art" style={{ height: 300 }}>
-                  <img src={GROUP_ART[i % GROUP_ART.length]} alt="" width={240} height={240} style={{ objectFit: 'contain' }} />
+                <span className={`object-card__art cluster-art cluster-art--${i % GROUP_ART.length === 0 ? 'friends' : 'travel'}`}>
+                  <img src={GROUP_ART[i % GROUP_ART.length]} alt="" />
                 </span>
                 <span className="object-card__name">{g.app_group.group_name}</span>
               </button>
@@ -82,8 +83,10 @@ export default function OverviewPage() {
         </>
       )}
 
-      {dialog === 'create' && <CreateGroupDialog onClose={() => setDialog(null)} />}
-      {dialog === 'join' && <JoinGroupDialog onClose={() => setDialog(null)} />}
+      <AnimatePresence mode="wait">
+      {dialog === 'create' && <CreateGroupDialog key="create" onClose={() => setDialog(null)} />}
+      {dialog === 'join' && <JoinGroupDialog key="join" onClose={() => setDialog(null)} />}
+      </AnimatePresence>
     </>
   )
 }

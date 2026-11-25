@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
@@ -82,7 +83,7 @@ export default function MembersDrawer({ group, onClose }: { group: Group; onClos
           ))}
         </div>
 
-        <div style={{ marginTop: 48 }}>
+        <div className="members-drawer__invite">
           <span className="field__label">邀請碼</span>
           <div className="invite">
             <span className="invite__code">{group.invite_code}</span>
@@ -92,7 +93,7 @@ export default function MembersDrawer({ group, onClose }: { group: Group; onClos
 
         {error && <p className="field__error" style={{ marginTop: 24 }}>{error}</p>}
 
-        <div style={{ marginTop: 'auto', paddingTop: 48 }}>
+        <div className="members-drawer__actions">
           {myRole === 'creator' && (
             <>
               <p className="form-note">建立者不能退出群組</p>
@@ -105,9 +106,10 @@ export default function MembersDrawer({ group, onClose }: { group: Group; onClos
         </div>
       </Modal>
 
+      <AnimatePresence mode="wait">
       {confirm === 'leave' && (
         <ConfirmDialog
-          title="退出群組？"
+          key="leave" title="退出群組？"
           message={"退出後無法再查看此群組；\n既有投稿會保留。"}
           confirmLabel="退出群組"
           onConfirm={leave}
@@ -116,13 +118,14 @@ export default function MembersDrawer({ group, onClose }: { group: Group; onClos
       )}
       {confirm === 'delete' && (
         <ConfirmDialog
-          title="刪除群組？"
+          key="delete" title="刪除群組？"
           message="群組內的星球與投稿將一併刪除。"
           confirmLabel="刪除群組"
           onConfirm={deleteGroup}
           onClose={() => setConfirm(null)}
         />
       )}
+      </AnimatePresence>
     </>
   )
 }

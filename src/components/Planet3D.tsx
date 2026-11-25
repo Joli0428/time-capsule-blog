@@ -9,15 +9,17 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import Planet, { type Tile } from './Planet'
+import { layoutUsername } from '../lib/username'
 
-const COLORS = {
-  sphere: '#D8C8E9',
-  outline: '#AE99C1',
-  shadow: '#B4A0C7',
-  crater: '#EFE8F5',
-  tileStroke: '#514358',
-  text: '#514358',
-  tile: { self: '#EEE5F6', blush: '#EBD5E2', white: '#FFFFFF' },
+function planetColors() {
+  const css = getComputedStyle(document.documentElement)
+  const token = (name: string) => css.getPropertyValue(name).trim()
+  return {
+    sphere: token('--action-primary'), outline: token('--planet-outline'),
+    shadow: token('--planet-shadow'), crater: token('--planet-crater'),
+    tileStroke: token('--text-primary'), text: token('--text-primary'),
+    tile: { self: token('--tile-lilac'), blush: token('--tile-blush'), white: token('--surface') },
+  }
 }
 
 // Figma geometry: planet radius 180 px, hexagon 121.244 × 140 px (pointy-top, circumradius 70)
@@ -91,22 +93,22 @@ function hexOutline(cx: number, cy: number, R: number, r: number, steps = 10) {
   return new THREE.BufferGeometry().setFromPoints(pts)
 }
 
-function labelTexture(text: string) {
+function labelTexture(text: string, color: string) {
   const canvas = document.createElement('canvas')
   canvas.width = 512
-  canvas.height = 256
+  canvas.height = 512
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 4
   const draw = () => {
     const ctx = canvas.getContext('2d')!
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.fillStyle = COLORS.text
+    ctx.fillStyle = color
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.font = `88px Huninn, "PingFang TC", "Noto Sans TC", sans-serif`
-    const shown = text.length > 6 ? `${text.slice(0, 5)}…` : text
-    ctx.fillText(shown, 256, 128, 480)
+    const name = layoutUsername(text, 440, 400, 88)
+    ctx.font = `${name.fontSize}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-family')}`
+    name.lines.forEach((line, index) => ctx.fillText(line, 256, 256 + (index - (name.lines.length - 1) / 2) * name.lineHeight, 440))
     tex.needsUpdate = true
   }
   draw()
@@ -136,6 +138,7 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
     const el = mount.current
     if (!el || fallback) return
     let disposed = false
+    const COLORS = planetColors()
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -216,10 +219,10 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
       globe.add(new THREE.Line(og, lm))
 
       // label on the tile, facing outwards (hidden by depth test when behind the globe)
-      const { tex, draw } = labelTexture(t.label)
+      const { tex, draw } = labelTexture(t.label, COLORS.text)
       redraws.push(draw)
       disposables.push(tex)
-      const pg = new THREE.PlaneGeometry(0.62 * scale, 0.31 * scale)
+      const pg = new THREE.PlaneGeometry(0.62 * scale, 0.62 * scale)
       disposables.push(pg)
       const label = new THREE.Mesh(pg, basic('#ffffff', { map: tex, transparent: true, depthWrite: false }))
       const n = toSphere(cx, cy, 1).normalize()
@@ -292,6 +295,8 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
       return tilesRef.current[hit.object.userData.index as number] ?? null
     }
     const onDown = (ev: PointerEvent) => {
+      if (ev.button !== 0 || down) return
+      stopSwing()
       down = { x: ev.clientX, y: ev.clientY, lastX: ev.clientX, lastY: ev.clientY, moved: 0 }
       renderer.domElement.setPointerCapture(ev.pointerId)
     }
@@ -310,7 +315,7 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
       if (down.moved < DRAG_THRESHOLD) return
       stopSwing()
       renderer.domElement.style.cursor = 'grabbing'
-      const k = 2 / size
+      const k = 2 / renderer.domElement.getBoundingClientRect().width
       const q = new THREE.Quaternion()
         .setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx * k)
         .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy * k))
@@ -320,6 +325,7 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
     const onUp = (ev: PointerEvent) => {
       if (down && down.moved < DRAG_THRESHOLD) pick(ev)?.onClick?.()
       down = null
+      if (renderer.domElement.hasPointerCapture(ev.pointerId)) renderer.domElement.releasePointerCapture(ev.pointerId)
       lastInteraction = performance.now()
       renderer.domElement.style.cursor = 'grab'
       invalidate()
@@ -328,10 +334,19 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
     canvasEl.addEventListener('pointerdown', onDown)
     canvasEl.addEventListener('pointermove', onMove)
     canvasEl.addEventListener('pointerup', onUp)
-    canvasEl.addEventListener('pointercancel', () => (down = null))
+    const onCancel = () => { down = null; canvasEl.style.cursor = 'grab'; lastInteraction = performance.now(); invalidate() }
+    canvasEl.addEventListener('pointercancel', onCancel)
+    canvasEl.addEventListener('lostpointercapture', onCancel)
 
     // keyboard: arrows rotate, Enter opens the tile facing the viewer
     const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault()
+        stopSwing()
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), cam)
+        const hit = raycaster.intersectObjects([sphere, ...hexMeshes], false)[0]
+        if (hit && hit.object !== sphere) tilesRef.current[hit.object.userData.index as number]?.onClick?.()
+      }
       const step = 0.2
       const axis = { ArrowLeft: [0, 1, 0, -step], ArrowRight: [0, 1, 0, step], ArrowUp: [1, 0, 0, -step], ArrowDown: [1, 0, 0, step] }[ev.key]
       if (axis) {
@@ -348,6 +363,11 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
       disposed = true
       if (frame) cancelAnimationFrame(frame)
       canvasEl.removeEventListener('keydown', onKey)
+      canvasEl.removeEventListener('pointerdown', onDown)
+      canvasEl.removeEventListener('pointermove', onMove)
+      canvasEl.removeEventListener('pointerup', onUp)
+      canvasEl.removeEventListener('pointercancel', onCancel)
+      canvasEl.removeEventListener('lostpointercapture', onCancel)
       disposables.forEach((d) => d.dispose())
       renderer.dispose()
       canvasEl.remove()
@@ -358,8 +378,8 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
 
   const clickable = tiles.filter((t) => t.onClick)
   return (
-    <div>
-      <div ref={mount} role="img" aria-label={`可拖曳旋轉的星球，${tiles.length} 則投稿`} />
+    <div className="planet-3d">
+      <div className="planet-3d__mount" ref={mount} role="img" aria-label={`可拖曳旋轉的星球，${tiles.length} 則投稿`} />
       {/* accessible list of tiles for keyboard / screen-reader users */}
       {clickable.length > 0 && (
         <div className="sr-only">

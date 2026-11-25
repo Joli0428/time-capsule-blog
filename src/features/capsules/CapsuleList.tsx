@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { AnimatePresence } from 'motion/react'
+import { useEffect, useReducer, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/AuthContext'
@@ -8,8 +9,10 @@ import StageBadge from '../../components/StageBadge'
 import CapsuleFormDialog from './CapsuleFormDialog'
 import { toMessage } from '../../lib/errors'
 import { getStage } from '../../lib/stage'
+import { subscribeStageChanges } from '../../lib/stageTimer'
 import { toneFor } from '../../lib/tiles'
 import type { CapsuleWithMeta, Contributor } from '../../lib/types'
+import createPlanet from '../../assets/figma/planet-create.svg'
 
 type Row = CapsuleWithMeta & { contributors: Contributor[] }
 
@@ -22,6 +25,7 @@ export default function CapsuleList({ groupId, groupName }: { groupId: number | 
   const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
+  const [, refreshStages] = useReducer((tick: number) => tick + 1, 0)
 
   useEffect(() => {
     if (!me) return
@@ -41,6 +45,8 @@ export default function CapsuleList({ groupId, groupName }: { groupId: number | 
         capsules.map((c) => supabase.rpc('get_capsule_contributors', { p_capsule_id: c.capsule_id })),
       )
       if (cancelled) return
+      const contributorError = lists.find((list) => list.error)?.error
+      if (contributorError) return setError(toMessage(contributorError))
       setRows(capsules.map((c, i) => ({ ...c, contributors: (lists[i].data ?? []) as Contributor[] })))
     }
     load()
@@ -48,6 +54,19 @@ export default function CapsuleList({ groupId, groupName }: { groupId: number | 
       cancelled = true
     }
   }, [groupId, me])
+
+  useEffect(() => {
+    if (!rows?.length) return
+    const timer = subscribeStageChanges(rows, refreshStages)
+    const resume = () => { if (!document.hidden) timer.refresh() }
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('focus', resume)
+    return () => {
+      timer.dispose()
+      document.removeEventListener('visibilitychange', resume)
+      window.removeEventListener('focus', resume)
+    }
+  }, [rows])
 
   function tilesFor(r: Row): Tile[] {
     let other = 0
@@ -64,15 +83,15 @@ export default function CapsuleList({ groupId, groupName }: { groupId: number | 
     <>
       <Carousel>
         <button className="object-card" onClick={() => setCreating(true)}>
-          <span className="object-card__art" style={{ height: 240 }}>
-            <span className="create-planet" aria-hidden>＋</span>
+          <span className="object-card__art planet-card-art">
+            <span className="planet-card-art__image"><img className="create-planet-art" src={createPlanet} alt="" /></span>
           </span>
           <span className="object-card__name">建立星球</span>
         </button>
         {rows.map((r) => (
           <button key={r.capsule_id} className="object-card" onClick={() => navigate(`/capsules/${r.capsule_id}`)}>
-            <span className="object-card__art" style={{ height: 240 }}>
-              <Planet tiles={tilesFor(r)} size={226} />
+            <span className="object-card__art planet-card-art">
+              <Planet tiles={tilesFor(r)} size={290} />
             </span>
             <span className="object-card__name">{r.title}</span>
             <StageBadge stage={getStage(r.deadline_at, r.unlock_at)} />
@@ -87,9 +106,11 @@ export default function CapsuleList({ groupId, groupName }: { groupId: number | 
       {rows.length === 0 && (
         <p className="muted" style={{ textAlign: 'center' }}>還沒有星球，按「建立星球」寫下第一顆吧！</p>
       )}
+      <AnimatePresence>
       {creating && (
-        <CapsuleFormDialog mode="create" groupId={groupId} groupName={groupName} onClose={() => setCreating(false)} />
+        <CapsuleFormDialog key="create-capsule" mode="create" groupId={groupId} groupName={groupName} onClose={() => setCreating(false)} />
       )}
+      </AnimatePresence>
     </>
   )
 }

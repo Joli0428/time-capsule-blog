@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
@@ -106,7 +107,6 @@ export default function CapsulePage() {
   }
 
   const stage = getStage(capsule.deadline_at, capsule.unlock_at)
-  const planetSize = Math.round(Math.min(400, window.innerHeight * 0.46))
   const isGroup = capsule.group_id !== null
   const isCreator = capsule.user_id === me
   const backTo = isGroup ? `/groups/${capsule.group_id}` : '/personal'
@@ -141,7 +141,7 @@ export default function CapsulePage() {
   }
 
   return (
-    <>
+    <div className="capsule-detail">
       <Breadcrumb
         back={backTo}
         items={[
@@ -151,19 +151,19 @@ export default function CapsulePage() {
             : { label: '我的星群', to: '/personal' },
         ]}
       />
-      <div className="page-header" style={{ marginTop: 16 }}>
+      <div className="page-header">
         <h1 className="page-title">{capsule.title}</h1>
         <StageBadge stage={stage} />
       </div>
 
       <div className="capsule-stage">
-        <Suspense fallback={<Planet tiles={tiles} size={400} />}>
-          <Planet3D tiles={tiles} size={planetSize} />
+        <Suspense fallback={<Planet tiles={tiles} size={360} />}>
+          <Planet3D tiles={tiles} size={360} />
         </Suspense>
-        <p className="muted" style={{ marginTop: 12 }}>
+        <p className="sr-only">
           {stage === 'submitting' && (isGroup ? '可以拖曳轉動星球。截止前可以新增、修改或刪除自己的投稿；其他人的內容要等解鎖才看得到。' : '可以拖曳轉動星球。截止前可以新增、修改或刪除自己的投稿。')}
           {stage === 'waiting' && `投稿已截止；將於 ${formatTaipei(capsule.unlock_at)} 解鎖。`}
-          {stage === 'unlocked' && (tiles.length ? '拖曳可以轉動星球；點選六角形板塊，開啟閱讀卡片。' : '這顆星球沒有任何投稿。')}
+          {stage === 'unlocked' && (tiles.length ? '拖曳可以轉動星球；點選星球上的投稿即可閱讀。' : '這顆星球沒有任何投稿。')}
         </p>
         {error && <p className="field__error">{error}</p>}
       </div>
@@ -172,10 +172,9 @@ export default function CapsulePage() {
         <div className="dates">
           <div><span className="dates__label">投稿截止</span>{formatTaipei(capsule.deadline_at)}</div>
           <div><span className="dates__label">解鎖時間</span>{formatTaipei(capsule.unlock_at)}</div>
-          {isGroup && <div><span className="dates__label">建立者</span>{isCreator ? '我' : capsule.app_user?.username ?? '已退出的成員'}</div>}
         </div>
         {stage === 'submitting' && (
-          <button className="btn btn--primary" style={{ minWidth: 240 }} onClick={() => setDialog({ kind: 'write' })}>
+          <button className="btn btn--primary capsule-footer__write" onClick={() => setDialog({ kind: 'write' })}>
             {mine ? '修改我的投稿' : '新增我的投稿'}
           </button>
         )}
@@ -189,16 +188,17 @@ export default function CapsulePage() {
         </div>
       </div>
 
+      <AnimatePresence mode="wait">
       {dialog?.kind === 'write' && me && (
-        <SubmissionDialog capsuleId={id} userId={me} existing={mine} isGroup={isGroup} capsuleTitle={capsule.title}
+        <SubmissionDialog key="write" capsuleId={id} userId={me} existing={mine} isGroup={isGroup}
           onClose={() => setDialog(null)} onSaved={after} />
       )}
       {dialog?.kind === 'edit-capsule' && (
-        <CapsuleFormDialog mode="edit" capsule={capsule} groupName={capsule.app_group?.group_name}
+        <CapsuleFormDialog key="edit-capsule" mode="edit" capsule={capsule} groupName={capsule.app_group?.group_name}
           onClose={() => setDialog(null)} onSaved={after} />
       )}
       {dialog?.kind === 'delete-capsule' && (
-        <ConfirmDialog
+        <ConfirmDialog key="delete-capsule"
           title="刪除這顆星球？"
           message="其中所有投稿也會一併刪除。"
           confirmLabel="刪除"
@@ -207,9 +207,10 @@ export default function CapsulePage() {
         />
       )}
       {dialog?.kind === 'read' && (
-        <ReadDialog author={nameOf(dialog.submission.user_id)} content={dialog.submission.content}
+        <ReadDialog key="read" author={nameOf(dialog.submission.user_id)} content={dialog.submission.content}
           updatedAt={dialog.submission.updated_at} onClose={() => setDialog(null)} />
       )}
-    </>
+      </AnimatePresence>
+    </div>
   )
 }

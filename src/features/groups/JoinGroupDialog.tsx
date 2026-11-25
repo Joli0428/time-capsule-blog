@@ -24,7 +24,7 @@ export default function JoinGroupDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="透過邀請碼加入" onClose={onClose}>
+    <Modal title="透過邀請碼加入" onClose={onClose} className="dialog--group-form">
       <form onSubmit={handleSubmit} noValidate>
         <Field label="邀請碼" placeholder="例如：LUNA26" maxLength={10} autoFocus autoCapitalize="characters"
           style={{ textTransform: 'uppercase', letterSpacing: '.08em' }}

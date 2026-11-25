@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
@@ -50,14 +51,16 @@ export default function GroupPage() {
   return (
     <>
       <Breadcrumb back="/overview" items={[{ label: '星群總覽', to: '/overview' }, { label: group.group_name }]} />
-      <div className="page-header" style={{ marginTop: 16 }}>
+      <div className="page-header">
         <h1 className="page-title">{group.group_name}</h1>
         <button className="btn btn--secondary" onClick={() => setParams({ members: '1' })}>成員與邀請碼</button>
       </div>
 
       <CapsuleList groupId={group.group_id} groupName={group.group_name} />
 
-      {membersOpen && <MembersDrawer group={group} onClose={() => setParams({})} />}
+      <AnimatePresence>
+      {membersOpen && <MembersDrawer key="members" group={group} onClose={() => setParams({})} />}
+      </AnimatePresence>
     </>
   )
 }

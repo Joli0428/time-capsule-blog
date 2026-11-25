@@ -23,7 +23,7 @@ export default function ConfirmDialog({ title, message, confirmLabel, onConfirm,
   }
 
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={title} onClose={onClose} className="dialog--confirm">
       <p className="form-note" style={{ whiteSpace: 'pre-line' }}>{message}</p>
       {error && <p className="field__error">{error}</p>}
       <div className="dialog__actions">

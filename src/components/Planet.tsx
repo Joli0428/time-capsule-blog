@@ -2,6 +2,8 @@
 // Drawn as SVG so the number of tiles follows the data. A three.js version can replace this
 // component later without touching the pages (same props).
 
+import { layoutUsername } from '../lib/username'
+
 export type Tile = {
   key: string
   label: string
@@ -21,7 +23,7 @@ const CELLS: [number, number][] = [
   [-1, 2], [0, 2], [1, 1], [2, 0], [2, -1], [1, -2], [0, -2], [-1, -1], [-2, 1], [-2, 2], [-2, 0], [2, -2],
 ]
 
-const FILL = { self: '#EEE5F6', blush: '#EBD5E2', white: '#FFFFFF' }
+const FILL = { self: 'var(--tile-lilac)', blush: 'var(--tile-blush)', white: 'var(--surface)' }
 
 function hexPoints(cx: number, cy: number, s: number) {
   const w = (W / 2) * s
@@ -30,10 +32,6 @@ function hexPoints(cx: number, cy: number, s: number) {
     [cx, cy - h], [cx + w, cy - h / 2], [cx + w, cy + h / 2],
     [cx, cy + h], [cx - w, cy + h / 2], [cx - w, cy - h / 2],
   ].map((p) => p.join(',')).join(' ')
-}
-
-function shorten(name: string) {
-  return name.length > 6 ? `${name.slice(0, 5)}…` : name
 }
 
 export default function Planet({ tiles, size = 400 }: { tiles: Tile[]; size?: number }) {
@@ -52,31 +50,34 @@ export default function Planet({ tiles, size = 400 }: { tiles: Tile[]; size?: nu
     <svg width={size} height={(size * 410) / 400} viewBox="0 0 400 410" role="img"
       aria-label={`星球，${shown.length} 則投稿`}>
       {/* raised silhouette (offset shadow) + sphere */}
-      <circle cx={200} cy={197} r={180} fill="#B4A0C7" />
-      <circle cx={200} cy={190} r={178.7} fill="#D8C8E9" stroke="#AE99C1" strokeWidth={2.6} />
+      <circle cx={200} cy={197} r={180} fill="var(--planet-shadow)" />
+      <circle cx={200} cy={190} r={178.7} fill="var(--action-primary)" stroke="var(--planet-outline)" strokeWidth={2.6} />
       {/* moon-surface craters */}
-      <circle cx={82.5} cy={87.5} r={14.5} fill="#EFE8F5" />
-      <circle cx={320.5} cy={93.5} r={9.5} fill="#EFE8F5" />
-      <circle cx={108} cy={308} r={8} fill="#EFE8F5" />
+      <circle cx={82.5} cy={87.5} r={14.5} fill="var(--planet-crater)" />
+      <circle cx={320.5} cy={93.5} r={9.5} fill="var(--planet-crater)" />
+      <circle cx={108} cy={308} r={8} fill="var(--planet-crater)" />
 
-      {shown.map((t, i) => (
+      {shown.map((t, i) => {
+        const name = layoutUsername(t.label, W * .76 * scale, H * .6 * scale, 22 * scale)
+        return (
         <g
           key={t.key}
           className={t.onClick ? 'hex hex--clickable' : 'hex'}
           onClick={t.onClick}
           role={t.onClick ? 'button' : undefined}
           tabIndex={t.onClick ? 0 : undefined}
-          onKeyDown={(e) => t.onClick && (e.key === 'Enter' || e.key === ' ') && t.onClick()}
+          onKeyDown={(e) => { if (t.onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.onClick() } }}
           aria-label={t.onClick ? `開啟 ${t.label} 的投稿` : t.label}
         >
           <polygon points={hexPoints(pos[i].x, pos[i].y, scale)} fill={FILL[t.tone]}
-            stroke="#514358" strokeWidth={1.2} strokeLinejoin="round" />
+            stroke="var(--text-primary)" strokeWidth={1.2} strokeLinejoin="round" />
           <text x={pos[i].x} y={pos[i].y} textAnchor="middle" dominantBaseline="central"
-            fontSize={22 * Math.max(scale, 0.75)} fill="#514358" fontFamily="var(--font-family)">
-            {shorten(t.label)}
+            fontSize={name.fontSize} fill="var(--text-primary)" fontFamily="var(--font-family)">
+            {name.lines.map((line, index) => <tspan key={index} x={pos[i].x}
+              y={pos[i].y + (index - (name.lines.length - 1) / 2) * name.lineHeight}>{line}</tspan>)}
           </text>
         </g>
-      ))}
+      )})}
     </svg>
   )
 }

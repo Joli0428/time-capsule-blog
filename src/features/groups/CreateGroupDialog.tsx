@@ -25,7 +25,7 @@ export default function CreateGroupDialog({ onClose }: { onClose: () => void }) 
   }
 
   return (
-    <Modal title="建立群組" onClose={onClose}>
+    <Modal title="建立群組" onClose={onClose} className="dialog--group-form">
       <form onSubmit={handleSubmit} noValidate>
         <Field label="群組名稱" placeholder="例如：朋友圈" maxLength={50} autoFocus
           value={name} onChange={(e) => { setName(e.target.value); setError('') }} error={error} />

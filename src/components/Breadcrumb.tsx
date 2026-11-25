@@ -8,7 +8,7 @@ export default function Breadcrumb({ items, back }: { items: Crumb[]; back: stri
   const navigate = useNavigate()
   return (
     <div className="breadcrumb">
-      <button className="icon-btn" onClick={() => navigate(back)} aria-label="返回">
+      <button className="icon-btn icon-btn--back" onClick={() => navigate(back)} aria-label="返回">
         <img src={arrowLeft} alt="" width={24} height={24} />
       </button>
       <span>

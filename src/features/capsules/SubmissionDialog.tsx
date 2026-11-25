@@ -6,20 +6,20 @@ import { TextAreaField } from '../../components/Field'
 import { toMessage } from '../../lib/errors'
 import { formatTaipei } from '../../lib/stage'
 import type { Submission } from '../../lib/types'
+import { AnimatePresence } from 'motion/react'
 
 type Props = {
   capsuleId: number
   userId: string
   existing: Submission | null // null = new submission
   isGroup: boolean
-  capsuleTitle: string
   onClose: () => void
   onSaved: () => void
 }
 
 /** US3 / US5 my submission — Figma: Overlay / writePersonal, writeGroup, editOwn,
  *  deletePost, deletePersonalPost. Only before deadline_at (RLS enforces it too). */
-export default function SubmissionDialog({ capsuleId, userId, existing, isGroup, capsuleTitle, onClose, onSaved }: Props) {
+export default function SubmissionDialog({ capsuleId, userId, existing, isGroup, onClose, onSaved }: Props) {
   const [content, setContent] = useState(existing?.content ?? '')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -61,39 +61,31 @@ export default function SubmissionDialog({ capsuleId, userId, existing, isGroup,
     return null
   }
 
-  if (confirmDelete) {
-    return (
-      <ConfirmDialog
-        title="刪除自己的投稿？"
-        message={isGroup ? '刪除後，這顆星球上就不會有你的板塊。截止前你仍可以重新投稿。' : '刪除後無法復原。截止前你仍可以重新投稿。'}
-        confirmLabel="刪除"
+  return (
+    <AnimatePresence mode="wait" propagate>
+      {confirmDelete ? <ConfirmDialog key="confirm"
+        title="刪除我的投稿？"
+        message="刪除後無法復原。投稿截止前仍可重新投稿。"
+        confirmLabel="刪除投稿"
         onConfirm={remove}
         onClose={() => setConfirmDelete(false)}
-      />
-    )
-  }
-
-  return (
-    <Modal title={existing ? '修改我的投稿' : '新增我的投稿'} onClose={onClose}>
+      /> : <Modal key="submission" title={existing ? isGroup ? '修改我的投稿' : '我的投稿' : '新增我的投稿'} onClose={onClose} className="dialog--submission">
       <form onSubmit={handleSubmit} noValidate>
-        <p className="form-note" style={{ marginBottom: 20 }}>{capsuleTitle}</p>
-        <TextAreaField label="投稿內容" placeholder="寫下此刻想留給未來的話…" autoFocus
+        <TextAreaField label="投稿內容" placeholder="寫下現在的想法…" autoFocus
           value={content} onChange={(e) => { setContent(e.target.value); setError('') }} error={error} />
-        <p className="form-note">
-          {existing ? `最新更新：${formatTaipei(existing.updated_at)}` : '截止前都可以修改或刪除；解鎖後才會被看到。'}
-        </p>
+        {existing && <p className="form-note submission__updated">最新更新：{formatTaipei(existing.updated_at)}</p>}
         {existing ? (
           <div className="dialog__stack">
             <button type="submit" className="btn btn--primary" disabled={pending}>{pending ? '儲存中…' : '儲存修改'}</button>
-            <button type="button" className="btn btn--warning" onClick={() => setConfirmDelete(true)}>刪除自己的投稿</button>
+            <button type="button" className="btn btn--warning" onClick={() => setConfirmDelete(true)}>刪除我的投稿</button>
           </div>
         ) : (
-          <div className="dialog__actions">
-            <button type="button" className="btn btn--secondary" onClick={onClose}>取消</button>
-            <button type="submit" className="btn btn--primary" disabled={pending}>{pending ? '送出中…' : '送出投稿'}</button>
+          <div className="dialog__actions submission__actions">
+            <button type="submit" className="btn btn--primary" disabled={pending}>{pending ? '送出中…' : '提交投稿'}</button>
           </div>
         )}
       </form>
-    </Modal>
+    </Modal>}
+    </AnimatePresence>
   )
 }
