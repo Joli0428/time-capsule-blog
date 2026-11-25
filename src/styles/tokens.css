@@ -20,10 +20,15 @@
   --action-warning: #79658e;     /* dark purple button, e.g. 刪除星球 */
   --tile-lilac: #eee5f6;
   --tile-blush: #ebd5e2;
-  --feedback-error: #b5475d;
+  --feedback-error: #80638e;     /* used by Figma error texts */
 
   --radius: 40px;
   --shadow-raised: 0 4px 0 #d8cbdf;
+  --shadow-raised-primary: 0 4px 0 #b4a0c7;
+  --shadow-dialog: 0 10px 28px rgba(68, 59, 80, 0.09);
+  --dimmer: rgba(68, 59, 80, 0.14);
+  --font-size-title: 80px;
+  --font-size-content: 26px;
   --page-padding: 64px;
   --content-width: 1312px;
 }

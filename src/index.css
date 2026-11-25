@@ -55,9 +55,109 @@ button, input, textarea { font: inherit; color: inherit; }
 .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn--secondary { background: var(--surface); border-color: var(--border-default); box-shadow: var(--shadow-raised); }
-.btn--primary   { background: var(--action-primary); box-shadow: var(--shadow-raised); }
+.btn--primary   { background: var(--action-primary); box-shadow: var(--shadow-raised-primary); }
 .btn--warning   { background: var(--action-warning); color: #fff; box-shadow: 0 4px 0 #5d4c6e; }
 .btn--ghost     { background: transparent; }
 
 /* ---------- misc ---------- */
 .center-screen { min-height: 60vh; display: grid; place-items: center; }
+
+/* ---------- dialog / drawer (Figma: Overlay / *) ---------- */
+.dimmer {
+  position: fixed; inset: 0; z-index: 50; background: var(--dimmer);
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.dimmer--right { justify-content: flex-end; padding: 0; }
+.dialog {
+  position: relative; width: min(620px, 100%); max-height: calc(100vh - 48px); overflow: auto;
+  background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-dialog);
+  padding: 32px 40px 40px;
+}
+.dialog__title { font-size: var(--font-size-subheading); line-height: 1.55; margin: 0 48px 24px 0; font-weight: 400; }
+.dialog__close {
+  position: absolute; top: 24px; right: 32px; width: 48px; height: 48px;
+  display: grid; place-items: center; border: 0; background: none; cursor: pointer; border-radius: 50%;
+}
+.dialog__close:hover { background: var(--tile-lilac); }
+.dialog__actions { display: flex; gap: 24px; margin-top: 40px; }
+.dialog__actions > .btn { flex: 1; }
+.dialog p { margin: 0 0 12px; }
+.drawer {
+  position: relative; width: min(640px, 100%); height: 100vh; overflow: auto;
+  background: var(--surface); padding: 32px 40px; display: flex; flex-direction: column;
+}
+
+/* ---------- form fields (Figma: Control / Field, Textarea, DateTime) ---------- */
+.field { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.field__label { font-size: var(--font-size-caption); }
+.field__input {
+  height: 54px; padding: 0 16px; border-radius: var(--radius);
+  border: 1px solid var(--border-default); background: var(--surface); outline: none;
+}
+.field__input:focus { border-color: var(--action-warning); }
+.field__input--invalid { border-color: var(--feedback-error); }
+textarea.field__input { height: 220px; padding: 16px 20px; border-radius: 28px; resize: vertical; line-height: 1.6; }
+.field__error { color: var(--feedback-error); font-size: var(--font-size-caption); line-height: 1.55; }
+.form-note { font-size: var(--font-size-caption); line-height: 1.55; }
+
+/* ---------- breadcrumb / back ---------- */
+.breadcrumb { display: flex; align-items: center; gap: 16px; margin-top: 28px; font-size: 16px; color: var(--text-secondary); }
+.icon-btn {
+  width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--surface);
+  display: grid; place-items: center; cursor: pointer;
+}
+.icon-btn:hover { background: var(--tile-lilac); }
+.icon-btn:disabled { opacity: .3; cursor: default; }
+
+/* ---------- badge (Figma: Capsule / State badge) ---------- */
+.badge {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 16px;
+  border-radius: 999px; background: var(--tile-blush); font-size: 16px; white-space: nowrap;
+}
+
+/* ---------- horizontal carousel (Figma: Viewport / 橫向星球瀏覽) ---------- */
+.carousel { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 40px; margin-top: 40px; }
+.carousel__track {
+  display: flex; gap: 48px; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 24px 16px 32px; scrollbar-width: none;
+}
+.carousel__track::-webkit-scrollbar { display: none; }
+.carousel__item { flex: 0 0 auto; scroll-snap-align: start; }
+
+/* ---------- cards in carousels ---------- */
+.object-card {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  width: 300px; cursor: pointer; border: 0; background: none; padding: 0; text-align: center;
+}
+.object-card--cluster { width: 360px; }
+.object-card__art { display: grid; place-items: center; transition: transform .15s; }
+.object-card:hover .object-card__art { transform: translateY(-6px); }
+.object-card__name { font-size: var(--font-size-subheading); line-height: 1.55; }
+.object-card__meta { font-size: 16px; color: var(--text-primary); }
+.create-planet {
+  width: 220px; height: 220px; border-radius: 50%; background: #fbf6fb;
+  display: grid; place-items: center; font-size: 56px; color: var(--action-warning);
+}
+
+/* ---------- capsule page ---------- */
+.capsule-stage { display: grid; place-items: center; margin: 8px 0 24px; }
+.capsule-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.capsule-footer__actions { display: flex; gap: 24px; }
+.dates { font-size: 16px; line-height: 1.6; }
+.hex { cursor: default; }
+.hex--clickable { cursor: pointer; }
+.hex--clickable:hover polygon { filter: brightness(0.97); stroke-width: 2; }
+
+/* ---------- landing ---------- */
+.landing { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; min-height: calc(100vh - 140px); }
+.landing__title { font-size: clamp(48px, 5.5vw, var(--font-size-title)); line-height: 1.55; margin: 0; font-weight: 400; }
+.landing__actions { display: flex; gap: 24px; margin-top: 56px; }
+.landing__actions .btn { min-width: 210px; }
+
+/* ---------- members ---------- */
+.member-row { display: flex; justify-content: space-between; align-items: center; height: 64px; }
+.member-row__role { font-size: 16px; color: var(--text-secondary); }
+.invite { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 0; }
+.invite__code { font-size: var(--font-size-subheading); letter-spacing: .08em; }
+.read-content { font-size: var(--font-size-content); line-height: 1.6; white-space: pre-wrap; margin-top: 32px; }
+.notice { background: var(--tile-lilac); border-radius: 20px; padding: 12px 20px; font-size: var(--font-size-caption); }

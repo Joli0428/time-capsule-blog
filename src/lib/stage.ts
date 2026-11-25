@@ -35,3 +35,14 @@ export function formatTaipei(iso: string): string {
   const p = Object.fromEntries(taipei.formatToParts(new Date(iso)).map((x) => [x.type, x.value]))
   return `${p.year}/${p.month}/${p.day} ${p.hour}:${p.minute}`
 }
+
+/** ISO (UTC) -> value for <input type="datetime-local">, in Taiwan time. */
+export function toTaipeiInput(iso: string): string {
+  const p = Object.fromEntries(taipei.formatToParts(new Date(iso)).map((x) => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
+}
+
+/** <input type="datetime-local"> value, read as Taiwan time -> ISO (UTC) for the database. */
+export function fromTaipeiInput(value: string): string {
+  return new Date(`${value}:00+08:00`).toISOString()
+}

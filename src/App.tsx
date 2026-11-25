@@ -27,6 +27,9 @@ export default function App() {
             <Route path="/personal" element={<PersonalPage />} />
             <Route path="/groups/:groupId" element={<GroupPage />} />
             <Route path="/capsules/:capsuleId" element={<CapsulePage />} />
+          </Route>
+          {/* 專案介紹 is readable with or without logging in */}
+          <Route element={<AppLayout />}>
             <Route path="/about" element={<AboutPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
