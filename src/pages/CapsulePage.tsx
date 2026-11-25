@@ -161,7 +161,7 @@ export default function CapsulePage() {
           <Planet3D tiles={tiles} size={planetSize} />
         </Suspense>
         <p className="muted" style={{ marginTop: 12 }}>
-          {stage === 'submitting' && (isGroup ? '截止前可以新增、修改或刪除自己的投稿；其他人的內容要等解鎖才看得到。' : '截止前可以新增、修改或刪除自己的投稿。')}
+          {stage === 'submitting' && (isGroup ? '可以拖曳轉動星球。截止前可以新增、修改或刪除自己的投稿；其他人的內容要等解鎖才看得到。' : '可以拖曳轉動星球。截止前可以新增、修改或刪除自己的投稿。')}
           {stage === 'waiting' && `投稿已截止；將於 ${formatTaipei(capsule.unlock_at)} 解鎖。`}
           {stage === 'unlocked' && (tiles.length ? '拖曳可以轉動星球；點選六角形板塊，開啟閱讀卡片。' : '這顆星球沒有任何投稿。')}
         </p>

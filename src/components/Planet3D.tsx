@@ -29,6 +29,11 @@ const CELLS: [number, number][] = [
   [-1, 2], [0, 2], [1, 1], [2, 0], [2, -1], [1, -2], [0, -2], [-1, -1], [-2, 1], [-2, 2], [-2, 0], [2, -2],
 ]
 const DRAG_THRESHOLD = 6 // px — below this a pointer up counts as a click
+const TILT = 0.32 // rad, slight forward tilt so the planet reads as a globe
+const SWING = 0.6 // rad, how far the idle swing turns left / right
+const SWING_PERIOD = 9000 // ms for one full left-right-left swing
+const RESUME_AFTER = 3500 // ms of no dragging before the planet turns back and swings again
+const RETURN_MS = 1400 // ms to turn back to the front after the user lets go
 
 /** Tangent plane (x, y) around the front point -> sphere of radius r (azimuthal equidistant). */
 function toSphere(x: number, y: number, r: number) {
@@ -160,6 +165,7 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
 
     // rotating globe
     const globe = new THREE.Group()
+    globe.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), TILT)
     scene.add(globe)
     const sphereGeo = new THREE.SphereGeometry(1, 96, 64)
     disposables.push(sphereGeo)
@@ -223,14 +229,47 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
       globe.add(label)
     })
 
-    // ----- render on demand -----
+    let down: { x: number; y: number; lastX: number; lastY: number; moved: number } | null = null
+    // ----- render: on demand, plus a gentle idle swing so the globe reads as 3D -----
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const yAxis = new THREE.Vector3(0, 1, 0)
+    const home = globe.quaternion.clone() // front-facing, tilted
+    let swingBase = home.clone()
+    let swingStart = performance.now()
+    let returning: { from: THREE.Quaternion; start: number } | null = null
+    let lastInteraction = -Infinity
+    let swinging = !reduceMotion
     let frame = 0
-    const render = () => {
+    const render = (now: number) => {
       frame = 0
+      if (!swinging && !returning && !reduceMotion && !down && now - lastInteraction > RESUME_AFTER) {
+        returning = { from: globe.quaternion.clone(), start: now } // turn back to the tiles first
+      }
+      if (returning) {
+        const t = Math.min(1, (now - returning.start) / RETURN_MS)
+        const ease = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
+        globe.quaternion.slerpQuaternions(returning.from, home, ease)
+        if (t === 1) {
+          returning = null
+          swinging = true
+          swingBase = home.clone()
+          swingStart = now
+        }
+      }
+      if (swinging) {
+        const angle = Math.sin(((now - swingStart) / SWING_PERIOD) * Math.PI * 2) * SWING
+        globe.quaternion.copy(swingBase).premultiply(new THREE.Quaternion().setFromAxisAngle(yAxis, angle))
+      }
       renderer.render(scene, cam)
+      if (swinging || returning || (!reduceMotion && !down)) invalidate()
     }
     const invalidate = () => {
       if (!frame && !disposed) frame = requestAnimationFrame(render)
+    }
+    const stopSwing = () => {
+      swinging = false
+      returning = null
+      lastInteraction = performance.now()
     }
     invalidate()
     // redraw labels once the Huninn web font has loaded
@@ -243,7 +282,6 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
     // ----- drag to rotate, click to open -----
     const raycaster = new THREE.Raycaster()
     const ndc = new THREE.Vector2()
-    let down: { x: number; y: number; lastX: number; lastY: number; moved: number } | null = null
 
     const pick = (ev: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect()
@@ -259,6 +297,8 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
     }
     const onMove = (ev: PointerEvent) => {
       if (!down) {
+        // hovering pauses the idle swing so a moving tile is easy to click
+        if (ev.pointerType === 'mouse') stopSwing()
         renderer.domElement.style.cursor = pick(ev)?.onClick ? 'pointer' : 'grab'
         return
       }
@@ -268,8 +308,9 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
       down.lastY = ev.clientY
       down.moved = Math.max(down.moved, Math.hypot(ev.clientX - down.x, ev.clientY - down.y))
       if (down.moved < DRAG_THRESHOLD) return
+      stopSwing()
       renderer.domElement.style.cursor = 'grabbing'
-      const k = 2.6 / size
+      const k = 2 / size
       const q = new THREE.Quaternion()
         .setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx * k)
         .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy * k))
@@ -279,7 +320,9 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
     const onUp = (ev: PointerEvent) => {
       if (down && down.moved < DRAG_THRESHOLD) pick(ev)?.onClick?.()
       down = null
+      lastInteraction = performance.now()
       renderer.domElement.style.cursor = 'grab'
+      invalidate()
     }
     const canvasEl = renderer.domElement
     canvasEl.addEventListener('pointerdown', onDown)
@@ -293,6 +336,7 @@ export default function Planet3D({ tiles, size = 400 }: { tiles: Tile[]; size?: 
       const axis = { ArrowLeft: [0, 1, 0, -step], ArrowRight: [0, 1, 0, step], ArrowUp: [1, 0, 0, -step], ArrowDown: [1, 0, 0, step] }[ev.key]
       if (axis) {
         ev.preventDefault()
+        stopSwing()
         globe.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(axis[0], axis[1], axis[2]), axis[3]))
         invalidate()
       }
