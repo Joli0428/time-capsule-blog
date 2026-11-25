@@ -2,7 +2,7 @@ import AuthDialogs from '../features/auth/AuthDialogs'
 import { useSearchParams } from 'react-router-dom'
 import heroPlanet from '../assets/figma/planet-hero.svg'
 import { motion } from 'motion/react'
-import { useMotionSettings } from '../lib/motion'
+import { cssTimeMs, useMotionSettings } from '../lib/motion'
 import { lazy, Suspense } from 'react'
 
 const HeroPlanet3D = lazy(() => import('../components/HeroPlanet3D'))
@@ -13,7 +13,7 @@ export default function LandingPage() {
   const { reduced, pageDuration, distance, stagger, ease } = useMotionSettings()
   const styles = getComputedStyle(document.documentElement)
   const floatDistance = parseFloat(styles.getPropertyValue('--motion-float-distance'))
-  const floatDuration = parseFloat(styles.getPropertyValue('--motion-float-duration')) / 1000
+  const floatDuration = cssTimeMs('--motion-float-duration', 6000) / 1000
   const show = (which: 'login' | 'register') => {
     const next = new URLSearchParams(params)
     next.set('auth', which)

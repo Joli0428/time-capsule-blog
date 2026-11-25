@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import heroPlanet from '../assets/figma/planet-hero.svg'
+import { cssTimeMs } from '../lib/motion'
 
 /** A real globe rotating around its vertical axis; the ring keeps its orbital plane. */
 export default function HeroPlanet3D() {
@@ -20,7 +21,7 @@ export default function HeroPlanet3D() {
     }
     const css = getComputedStyle(document.documentElement)
     const color = (name: string) => css.getPropertyValue(name).trim()
-    const seconds = parseFloat(color('--motion-planet-spin-duration')) / 1000
+    const seconds = cssTimeMs('--motion-planet-spin-duration', 36000) / 1000
     const scene = new THREE.Scene()
     const camera = new THREE.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, .1, 20)
     camera.position.z = 6
