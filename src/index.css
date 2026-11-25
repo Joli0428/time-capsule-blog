@@ -161,3 +161,4 @@ textarea.field__input { height: 220px; padding: 16px 20px; border-radius: 28px; 
 .invite__code { font-size: var(--font-size-subheading); letter-spacing: .08em; }
 .read-content { font-size: var(--font-size-content); line-height: 1.6; white-space: pre-wrap; margin-top: 32px; }
 .notice { background: var(--tile-lilac); border-radius: 20px; padding: 12px 20px; font-size: var(--font-size-caption); }
+.dates__label { display: inline-block; width: 5em; color: var(--text-secondary); }
