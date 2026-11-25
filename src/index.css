@@ -42,7 +42,7 @@ button, input, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center;
   height: 52px; min-width: 180px; padding: 0 24px; border-radius: var(--radius);
 }
-.navbar__link.active { background: var(--tile-lilac); }
+.navbar__link:hover { background: var(--tile-lilac); }
 .navbar__right { display: flex; align-items: center; gap: 32px; justify-self: end; }
 
 /* ---------- buttons (Figma: Control / Button) ---------- */
@@ -162,3 +162,8 @@ textarea.field__input { height: 220px; padding: 16px 20px; border-radius: 28px; 
 .read-content { font-size: var(--font-size-content); line-height: 1.6; white-space: pre-wrap; margin-top: 32px; }
 .notice { background: var(--tile-lilac); border-radius: 20px; padding: 12px 20px; font-size: var(--font-size-caption); }
 .dates__label { display: inline-block; width: 5em; color: var(--text-secondary); }
+.dialog__stack { display: flex; flex-direction: column; gap: 20px; margin-top: 32px; }
+.dimmer--side { justify-content: flex-end; padding-right: 5vw; }
+.dialog--side { min-height: min(570px, calc(100vh - 48px)); }
+/* keep the planet page within one screen on shorter windows */
+.capsule-stage svg { width: min(400px, 46vh); height: auto; }

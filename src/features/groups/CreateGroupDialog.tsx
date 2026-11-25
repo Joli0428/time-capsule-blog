@@ -29,10 +29,9 @@ export default function CreateGroupDialog({ onClose }: { onClose: () => void }) 
       <form onSubmit={handleSubmit} noValidate>
         <Field label="群組名稱" placeholder="例如：朋友圈" maxLength={50} autoFocus
           value={name} onChange={(e) => { setName(e.target.value); setError('') }} error={error} />
-        <p className="form-note">建立後會產生邀請碼，分享給朋友就能加入。</p>
         <div className="dialog__actions">
           <button type="button" className="btn btn--secondary" onClick={onClose}>取消</button>
-          <button type="submit" className="btn btn--primary" disabled={pending}>{pending ? '建立中…' : '建立群組'}</button>
+          <button type="submit" className="btn btn--primary" disabled={pending}>{pending ? '建立中…' : '建立'}</button>
         </div>
       </form>
     </Modal>

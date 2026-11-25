@@ -87,7 +87,7 @@ export default function CapsuleFormDialog(props: Props) {
   return (
     <Modal title={heading} onClose={props.onClose}>
       <form onSubmit={handleSubmit} noValidate>
-        {props.groupName && <p className="form-note">{props.groupName}</p>}
+        {props.groupName && <p className="form-note" style={{ marginBottom: 20 }}>{props.groupName}</p>}
         <Field label="膠囊名稱" placeholder={isGroup ? '給一年後的大家' : '給未來的我'} autoFocus
           value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} />
         <Field label="投稿截止時間" type="datetime-local"

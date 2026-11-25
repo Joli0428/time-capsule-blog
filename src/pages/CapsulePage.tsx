@@ -185,7 +185,7 @@ export default function CapsulePage() {
       </div>
 
       {dialog?.kind === 'write' && me && (
-        <SubmissionDialog capsuleId={id} userId={me} existing={mine} isGroup={isGroup}
+        <SubmissionDialog capsuleId={id} userId={me} existing={mine} isGroup={isGroup} capsuleTitle={capsule.title}
           onClose={() => setDialog(null)} onSaved={after} />
       )}
       {dialog?.kind === 'edit-capsule' && (
@@ -195,8 +195,8 @@ export default function CapsulePage() {
       {dialog?.kind === 'delete-capsule' && (
         <ConfirmDialog
           title="刪除這顆星球？"
-          message={isGroup ? `刪除「${capsule.title}」會一併刪除其中所有成員的投稿，而且無法復原。` : `刪除「${capsule.title}」會一併刪除其中的投稿，而且無法復原。`}
-          confirmLabel="刪除星球"
+          message="其中所有投稿也會一併刪除。"
+          confirmLabel="刪除"
           onConfirm={deleteCapsule}
           onClose={() => setDialog(null)}
         />
