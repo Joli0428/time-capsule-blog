@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../auth/AuthContext'
@@ -13,6 +13,8 @@ import { toMessage } from '../lib/errors'
 import { formatTaipei, getStage, msUntilNextStage } from '../lib/stage'
 import { toneFor } from '../lib/tiles'
 import type { CapsuleWithMeta, Contributor, Submission } from '../lib/types'
+
+const Planet3D = lazy(() => import('../components/Planet3D'))
 
 type Dialog =
   | { kind: 'write' }
@@ -104,6 +106,7 @@ export default function CapsulePage() {
   }
 
   const stage = getStage(capsule.deadline_at, capsule.unlock_at)
+  const planetSize = Math.round(Math.min(400, window.innerHeight * 0.46))
   const isGroup = capsule.group_id !== null
   const isCreator = capsule.user_id === me
   const backTo = isGroup ? `/groups/${capsule.group_id}` : '/personal'
@@ -154,11 +157,13 @@ export default function CapsulePage() {
       </div>
 
       <div className="capsule-stage">
-        <Planet tiles={tiles} size={400} />
+        <Suspense fallback={<Planet tiles={tiles} size={400} />}>
+          <Planet3D tiles={tiles} size={planetSize} />
+        </Suspense>
         <p className="muted" style={{ marginTop: 12 }}>
           {stage === 'submitting' && (isGroup ? '截止前可以新增、修改或刪除自己的投稿；其他人的內容要等解鎖才看得到。' : '截止前可以新增、修改或刪除自己的投稿。')}
           {stage === 'waiting' && `投稿已截止；將於 ${formatTaipei(capsule.unlock_at)} 解鎖。`}
-          {stage === 'unlocked' && (tiles.length ? '點選六角形板塊，開啟閱讀卡片。' : '這顆星球沒有任何投稿。')}
+          {stage === 'unlocked' && (tiles.length ? '拖曳可以轉動星球；點選六角形板塊，開啟閱讀卡片。' : '這顆星球沒有任何投稿。')}
         </p>
         {error && <p className="field__error">{error}</p>}
       </div>

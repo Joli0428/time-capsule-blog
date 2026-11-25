@@ -24,7 +24,7 @@ export default function ConfirmDialog({ title, message, confirmLabel, onConfirm,
 
   return (
     <Modal title={title} onClose={onClose}>
-      <p className="form-note">{message}</p>
+      <p className="form-note" style={{ whiteSpace: 'pre-line' }}>{message}</p>
       {error && <p className="field__error">{error}</p>}
       <div className="dialog__actions">
         <button className="btn btn--secondary" onClick={onClose} disabled={pending}>取消</button>

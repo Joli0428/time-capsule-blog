@@ -79,11 +79,11 @@ export default function RegisterDialog({ onClose, onSwitch }: { onClose: () => v
   return (
     <Modal title="註冊帳號" onClose={onClose}>
       <form onSubmit={handleSubmit} noValidate>
-        <Field label="電子郵件" type="email" autoComplete="email" placeholder="電子郵件"
+        <Field label="電子郵件" type="email" autoComplete="email" placeholder="輸入電子郵件"
           value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
-        <Field label="使用者名稱" autoComplete="username" placeholder="其他人看到的名字" maxLength={50}
+        <Field label="使用者名稱" autoComplete="username" placeholder="輸入使用者名稱" maxLength={50}
           value={username} onChange={(e) => setUsername(e.target.value)} error={errors.username} />
-        <Field label="密碼" type="password" autoComplete="new-password" placeholder="至少 6 個字元"
+        <Field label="密碼" type="password" autoComplete="new-password" placeholder="輸入密碼（至少 6 個字元）"
           value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
         {errors.form && <p className="field__error">{errors.form}</p>}
         <div className="dialog__actions">
@@ -91,11 +91,8 @@ export default function RegisterDialog({ onClose, onSwitch }: { onClose: () => v
             {pending ? '註冊中…' : '註冊'}
           </button>
         </div>
-        <p className="form-note" style={{ marginTop: 24 }}>
-          已經有帳號了？{' '}
-          <button type="button" className="btn--ghost" style={{ border: 0, background: 'none', cursor: 'pointer', textDecoration: 'underline' }}
-            onClick={() => onSwitch()}>登入</button>
-        </p>
+        <button type="button" className="btn btn--ghost" style={{ width: '100%', marginTop: 16 }}
+          onClick={() => onSwitch()}>已有帳號？登入</button>
       </form>
     </Modal>
   )

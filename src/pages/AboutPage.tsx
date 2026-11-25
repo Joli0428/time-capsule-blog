@@ -1,29 +1,34 @@
 /** Figma: Page / about, aboutPublic — 專案介紹與使用說明 (readable without logging in). */
+const STEPS = [
+  { no: '01', title: '選擇記錄空間', text: '進入我的星群，或建立群組、分享邀請碼和朋友一起記錄。' },
+  { no: '02', title: '建立時空星球', text: '設定星球名稱、投稿截止時間與解鎖時間；截止時間須早於解鎖時間。' },
+  { no: '03', title: '留下文字投稿', text: '每人每顆星球保留一則投稿。截止前可修改或刪除；一則投稿形成一塊六角形地塊。' },
+  { no: '04', title: '在未來開啟閱讀', text: '等待解鎖時不顯示內容。解鎖後點選板塊閱讀；群組星球僅目前成員可讀。' },
+]
+
 export default function AboutPage() {
   return (
     <>
       <div className="page-header">
-        <h1 className="page-title">專案介紹</h1>
+        <h1 className="page-title">專案介紹與使用說明</h1>
       </div>
-      <section style={{ maxWidth: 900, lineHeight: 1.7 }}>
-        <p>
-          <strong style={{ fontWeight: 400, fontSize: 'var(--font-size-subheading)' }}>拾光星群 Starlight Memories</strong>
-          ：寫給未來的共享時空膠囊。
-        </p>
-        <p>
-          我們常常忘記自己在某個時間點的想法與心情，而社群平台上的內容又會立刻公開。拾光星群讓你把此刻寫下的文字封存成一顆「星球」，
-          設定解鎖時間，時間到了才打開，重新看見過去的自己；也可以和朋友組成「星群」，在約定的日子一起回顧。
-        </p>
-        <h2 style={{ fontWeight: 400, fontSize: 'var(--font-size-subheading)', marginTop: 40 }}>使用方式</h2>
-        <ol>
-          <li>註冊並登入後，進入「星群總覽」。</li>
-          <li>在「我的星群」建立個人星球，或建立群組、用邀請碼加入朋友的群組。</li>
-          <li>建立星球時設定「投稿截止時間」與「解鎖時間」。</li>
-          <li>截止前，每個人可以投一則稿，並隨時修改或刪除；星球上會出現代表投稿者的六角形板塊。</li>
-          <li>截止後等待解鎖；解鎖後點選板塊，就能閱讀每一則投稿。</li>
-        </ol>
-        <p className="muted" style={{ marginTop: 40 }}>資料庫應用期末專題｜懶得想了：馮妍嘉、周湧秝</p>
-      </section>
+      <p style={{ lineHeight: 1.6 }}>
+        把當下的想法、期待與心情留給未來。<br />
+        透過個人或群組星球，在約定的時間重新看見自己，也和朋友回顧共同記憶。
+      </p>
+      <div className="about-steps">
+        {STEPS.map((s) => (
+          <section className="about-step" key={s.no}>
+            <span className="about-step__no">{s.no}</span>
+            <h2 className="about-step__title">{s.title}</h2>
+            <p className="about-step__text">{s.text}</p>
+          </section>
+        ))}
+      </div>
+      <p className="form-note" style={{ lineHeight: 1.7 }}>
+        星球名稱與時程僅能由符合資格的建立者在解鎖前修改，時間只能延後。<br />
+        個人星球僅本人閱讀；群組成員退出後，投稿保留，但不能再查看該群組。
+      </p>
     </>
   )
 }

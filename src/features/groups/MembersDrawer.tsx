@@ -108,8 +108,8 @@ export default function MembersDrawer({ group, onClose }: { group: Group; onClos
       {confirm === 'leave' && (
         <ConfirmDialog
           title="退出群組？"
-          message="你在這個群組的既有投稿會保留，但退出後將無法再查看或操作這個群組與其中的星球。"
-          confirmLabel="退出"
+          message={"退出後無法再查看此群組；\n既有投稿會保留。"}
+          confirmLabel="退出群組"
           onConfirm={leave}
           onClose={() => setConfirm(null)}
         />
@@ -117,8 +117,8 @@ export default function MembersDrawer({ group, onClose }: { group: Group; onClos
       {confirm === 'delete' && (
         <ConfirmDialog
           title="刪除群組？"
-          message={`刪除「${group.group_name}」會一併刪除所有成員關係、星球與投稿，而且無法復原。`}
-          confirmLabel="刪除"
+          message="群組內的星球與投稿將一併刪除。"
+          confirmLabel="刪除群組"
           onConfirm={deleteGroup}
           onClose={() => setConfirm(null)}
         />
