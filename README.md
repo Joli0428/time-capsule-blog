@@ -34,7 +34,7 @@
 
    在 `.env` 填入 `VITE_SUPABASE_URL` 與 `VITE_SUPABASE_ANON_KEY`。後者可使用 Supabase publishable key 或 anon key，不能使用 secret／service_role key。這些前端變數會包含在建置結果中；`.env` 本身由 Git 忽略。
 
-3. Supabase 專案需具備 `supabase/schema.sql` 定義的資料表、函數、trigger 與 RLS。新建資料庫時，可透過 Supabase SQL Editor 執行該檔案。
+3. 新建空的 Supabase 資料庫時，在 SQL Editor 執行 `supabase/schema.sql`，建立資料表、限制條件、索引、函數、trigger 與權限。接著依 `supabase/rls.sql` 在 GUI 設定 RLS，或直接在 SQL Editor 執行該檔案，兩種方式擇一。完成 [Supabase 設定](docs/Supabase設定.md) 的 Authentication 設定後再使用網站。純 SQL 重建順序為 **schema.sql → rls.sql**；現有專案不需要因檔案整理而重跑。
 
 4. 啟動前端：
 
@@ -70,6 +70,8 @@ npm run build
 | `src/styles/navbar.css` | 導覽列樣式。 |
 | `src/index.css` | 其餘共用樣式。 |
 | `tests/` | 可透過 Node.js 執行的單元測試。 |
-| `supabase/schema.sql` | 資料表、trigger、函數與 RLS 定義。 |
+| `supabase/schema.sql` | 在 SQL Editor 建立資料表、限制條件、索引、函數、trigger 與權限；新建資料庫時先執行。 |
+| `supabase/rls.sql` | RLS 啟用與 policies 的 SQL 對照；在 schema.sql 完成後，用 GUI 或 SQL 設定。 |
+| `docs/Supabase設定.md` | GUI 操作、SQL 執行順序、Authentication 與測試帳號設定。 |
 | `docs/資料庫程式碼導讀.md` | 功能與資料庫呼叫的對照說明。 |
 | `CLAUDE.md` | 開發時需遵守的介面、資料庫與權限規則。 |

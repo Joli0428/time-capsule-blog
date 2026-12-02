@@ -1,57 +1,73 @@
 -- 拾光星群 Starlight Memories — database schema (Supabase project: time-capsule-final)
--- The 6 migrations applied to the project, in order. Run in the Supabase SQL Editor of an
--- EMPTY project to rebuild the same database. Requires Supabase Auth (auth.users).
+-- SQL Editor: tables, constraints, indexes, triggers, functions and privileges.
+-- NEW/EMPTY project: execute this file FIRST, then configure RLS using rls.sql
+-- or its equivalent GUI policies. Finish both steps before using the application.
+-- Authentication GUI settings are documented in ../docs/Supabase設定.md.
+-- Existing projects do not need to rerun setup merely because files were merged.
 
 -------------------------------------------------------------------------------
--- 01_create_tables
+-- 01_tables_and_constraints
 -------------------------------------------------------------------------------
--- 1. app_user: profile row for each Supabase Auth user (password lives in auth.users)
 create table public.app_user (
-  user_id  uuid primary key references auth.users(id) on delete cascade,
+  user_id  uuid primary key,
   email    varchar(255) not null unique,
-  username varchar(50)  not null unique check (trim(username) <> '')
+  username varchar(50) not null unique
 );
 
--- 2. app_group
 create table public.app_group (
   group_id    int generated always as identity primary key,
-  group_name  varchar(50) not null check (trim(group_name) <> ''),
+  group_name  varchar(50) not null,
   invite_code varchar(10) not null unique
 );
 
--- 3. group_member
 create table public.group_member (
-  group_id int  not null references public.app_group(group_id) on delete cascade,
+  group_id int not null references public.app_group(group_id) on delete cascade,
   user_id  uuid not null references public.app_user(user_id) on delete cascade,
-  role     varchar(7) not null default 'member' check (role in ('creator', 'member')),
+  role     varchar(7) not null default 'member',
   primary key (group_id, user_id)
 );
+
+-- NULL group_id means a personal planet.
+create table public.capsule (
+  capsule_id  int generated always as identity primary key,
+  group_id    int null references public.app_group(group_id) on delete cascade,
+  user_id     uuid not null references public.app_user(user_id) on delete cascade,
+  title       text not null,
+  deadline_at timestamptz not null,
+  unlock_at   timestamptz not null
+);
+
+create table public.submission (
+  capsule_id int not null references public.capsule(capsule_id) on delete cascade,
+  user_id    uuid not null references public.app_user(user_id) on delete cascade,
+  content    text not null,
+  updated_at timestamptz not null default current_timestamp,
+  primary key (capsule_id, user_id)
+);
+
+-- Link the application profile to its Supabase Auth account.
+alter table public.app_user
+  add constraint app_user_user_id_fkey foreign key (user_id)
+  references auth.users(id) on delete cascade;
+
+alter table public.app_user
+  add constraint app_user_username_check check (trim(username) <> '');
+alter table public.app_group
+  add constraint app_group_group_name_check check (trim(group_name) <> '');
+alter table public.group_member
+  add constraint group_member_role_check check (role in ('creator', 'member'));
+alter table public.capsule
+  add constraint capsule_title_check check (trim(title) <> ''),
+  add constraint capsule_check check (deadline_at < unlock_at);
+alter table public.submission
+  add constraint submission_content_check check (trim(content) <> '');
+
 -- at most one creator per group
 create unique index group_member_one_creator
   on public.group_member (group_id) where role = 'creator';
 create index group_member_user_idx on public.group_member (user_id);
-
--- 4. capsule  (group_id NULL = personal capsule)
-create table public.capsule (
-  capsule_id  int generated always as identity primary key,
-  group_id    int  null references public.app_group(group_id) on delete cascade,
-  user_id     uuid not null references public.app_user(user_id) on delete cascade,
-  title       text not null check (trim(title) <> ''),
-  deadline_at timestamptz not null,
-  unlock_at   timestamptz not null,
-  check (deadline_at < unlock_at)
-);
 create index capsule_group_idx on public.capsule (group_id);
-create index capsule_user_idx  on public.capsule (user_id);
-
--- 5. submission
-create table public.submission (
-  capsule_id int  not null references public.capsule(capsule_id) on delete cascade,
-  user_id    uuid not null references public.app_user(user_id) on delete cascade,
-  content    text not null check (trim(content) <> ''),
-  updated_at timestamptz not null default current_timestamp,
-  primary key (capsule_id, user_id)
-);
+create index capsule_user_idx on public.capsule (user_id);
 create index submission_user_idx on public.submission (user_id);
 
 -------------------------------------------------------------------------------
@@ -276,110 +292,6 @@ grant execute on function public.create_group(varchar), public.join_group(varcha
   to authenticated;
 grant execute on function public.is_username_available(varchar) to anon, authenticated;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
-
--------------------------------------------------------------------------------
--- 04_rls
--------------------------------------------------------------------------------
-alter table public.app_user     enable row level security;
-alter table public.app_group    enable row level security;
-alter table public.group_member enable row level security;
-alter table public.capsule      enable row level security;
-alter table public.submission   enable row level security;
-
--- app_user: yourself, and people who share a group with you (for author usernames)
-create policy "app_user: read self or groupmates" on public.app_user
-  for select to authenticated
-  using (user_id = (select auth.uid()) or public.shares_group_with(user_id));
-
--- app_group: members read; only the creator deletes.
--- No INSERT policy: groups can only be created through create_group().
-create policy "app_group: members read" on public.app_group
-  for select to authenticated
-  using (public.is_group_member(group_id));
-create policy "app_group: creator deletes" on public.app_group
-  for delete to authenticated
-  using (public.is_group_creator(group_id));
-
--- group_member: see memberships of your groups; a member may leave (delete own row).
--- No INSERT/UPDATE policy: joining goes through create_group()/join_group().
-create policy "group_member: read my groups" on public.group_member
-  for select to authenticated
-  using (public.is_group_member(group_id));
-create policy "group_member: member leaves" on public.group_member
-  for delete to authenticated
-  using (user_id = (select auth.uid()) and role = 'member');
-
--- capsule: personal = only the creator; group = only current members.
--- Edit/delete: only the creator, who must still be a member for a group capsule.
-create policy "capsule: read" on public.capsule
-  for select to authenticated
-  using (
-    (group_id is null and user_id = (select auth.uid()))
-    or (group_id is not null and public.is_group_member(group_id))
-  );
-create policy "capsule: create" on public.capsule
-  for insert to authenticated
-  with check (
-    user_id = (select auth.uid())
-    and (group_id is null or public.is_group_member(group_id))
-  );
-create policy "capsule: creator edits" on public.capsule
-  for update to authenticated
-  using (
-    user_id = (select auth.uid())
-    and (group_id is null or public.is_group_member(group_id))
-  )
-  with check (
-    user_id = (select auth.uid())
-    and (group_id is null or public.is_group_member(group_id))
-  );
-create policy "capsule: creator deletes" on public.capsule
-  for delete to authenticated
-  using (
-    user_id = (select auth.uid())
-    and (group_id is null or public.is_group_member(group_id))
-  );
-
--- submission: the capsule subquery is itself filtered by capsule RLS,
--- so "the capsule is visible" already means owner (personal) or current member (group).
-create policy "submission: read own before deadline or all after unlock" on public.submission
-  for select to authenticated
-  using (
-    exists (
-      select 1 from public.capsule c
-      where c.capsule_id = submission.capsule_id
-        and (
-          (submission.user_id = (select auth.uid()) and now() < c.deadline_at)
-          or now() >= c.unlock_at
-        )
-    )
-  );
-create policy "submission: write own before deadline" on public.submission
-  for insert to authenticated
-  with check (
-    user_id = (select auth.uid())
-    and exists (select 1 from public.capsule c
-                where c.capsule_id = submission.capsule_id and now() < c.deadline_at)
-  );
-create policy "submission: edit own before deadline" on public.submission
-  for update to authenticated
-  using (
-    user_id = (select auth.uid())
-    and exists (select 1 from public.capsule c
-                where c.capsule_id = submission.capsule_id and now() < c.deadline_at)
-  )
-  with check (
-    user_id = (select auth.uid())
-    and exists (select 1 from public.capsule c
-                where c.capsule_id = submission.capsule_id and now() < c.deadline_at)
-  );
-create policy "submission: delete own before deadline" on public.submission
-  for delete to authenticated
-  using (
-    user_id = (select auth.uid())
-    and exists (select 1 from public.capsule c
-                where c.capsule_id = submission.capsule_id and now() < c.deadline_at)
-  );
 
 -------------------------------------------------------------------------------
 -- 05_move_rls_helpers_private  (keep RLS helpers out of the public API)

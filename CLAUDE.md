@@ -31,6 +31,12 @@ Stack: React + Vite + TypeScript + Motion + Three.js + Supabase (supabase-js, Su
 
 ## Database schema (do not change)
 Supabase project: time-capsule-final. RLS is ON for every table.
+Setup follows the class SQL Editor workflow; see docs/Supabase設定.md.
+For a NEW/EMPTY project, run supabase/schema.sql for tables, constraints, indexes,
+functions, triggers and privileges, then apply supabase/rls.sql or equivalent GUI policies.
+Do not execute duplicate CREATE POLICY statements after GUI setup.
+Authentication provider and URL settings are configured in the Dashboard.
+Existing databases do not need to rerun setup solely because files were reorganized.
 Times are TIMESTAMPTZ (stored in UTC). Show all times in Taiwan time (Asia/Taipei).
 
 app_user(user_id UUID PK FK -> auth.users(id) ON DELETE CASCADE,
