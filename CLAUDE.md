@@ -1,57 +1,88 @@
 # 拾光星群 Starlight Memories — Shared Time Capsule Blog Front End
-Users: friends who write time capsules for their future selves, alone or in groups.
-Stack: React + Vite + TypeScript + Motion + Three.js + Supabase (supabase-js, Supabase Auth) + react-router-dom
+
+**Users:** friends who write time capsules for their future selves, alone or in groups.
+
+**Stack:** React + Vite + TypeScript + Motion + Three.js + Supabase (supabase-js, Supabase Auth) + react-router-dom
+
+**User roles:**
+
+- **Visitor:** can view the landing/about pages and open sign-up or login.
+- **Authenticated user:** owns personal planets and may join groups and submit to group planets.
+- **Group member / creator:** `group_member.role` controls leaving or deleting a group. A group's creator has no extra rights over planets created by other members.
+- **Planet creator / submission author:** `capsule.user_id` and `submission.user_id` determine ownership of each planet and submission.
 
 ## Design
-- Figma: 資料庫應用, page "02｜UI Prototype". Follow its pages, overlays and states,
+
+- **Reference:** [Figma：資料庫應用 — 02｜UI Prototype](https://www.figma.com/design/SkzbUlo2YMGyWDEIX2BgCR/資料庫應用?node-id=12-206). Follow its pages, overlays and states,
   with the current user-approved layout and wording in this codebase taking precedence.
-- UI words: a capsule is a 星球 (planet); a group or the personal space is a 星群;
+- **Terminology:** UI words: a capsule is a 星球 (planet); a group or the personal space is a 星群;
   the overview page is 星群總覽, the personal page is 我的星群, create = 建立星球.
-- Routes: / (landing, login/register overlays), /overview, /personal,
+- **Routes:** / (landing, login/register overlays), /overview, /personal,
   /groups/:groupId, /capsules/:capsuleId (one page for personal and group capsules,
   three states by time), /about.
-- Navbar on logged-in application pages: 星群總覽 | 專案介紹 | 登出 | username.
+- **Navbar:** Logged-in application pages show 星群總覽 | 專案介紹 | 登出 | username.
   The landing page keeps its public header and its 註冊 / 登入 buttons.
-- Planet lists use SVG; detail pages use the draggable Three.js planet with an SVG fallback.
+- **Planets and usernames:** Planet lists use SVG; detail pages use the draggable Three.js planet with an SVG fallback.
   The homepage uses HeroPlanet3D for vertical Y-axis rotation, with Motion for floating.
   UI actions and content are called 投稿; show complete usernames, wrapping and fitting
   the text rather than adding an ellipsis.
-- DateTimeField implements the Figma calendar and hour/minute overlays in Taiwan time.
-- Reuse src/styles/tokens.css for colors, typography, geometry and interaction states.
-- The logo returns to /; logged-in users can also view the landing page.
-- Motion is implemented with motion/react. Animation values come from tokens.css;
+- **Date/time input:** DateTimeField implements the Figma calendar and hour/minute overlays in Taiwan time.
+- **Design tokens:** Reuse src/styles/tokens.css for colors, typography, geometry and interaction states.
+- **Logo navigation:** The logo returns to /; logged-in users can also view the landing page.
+- **Motion and scroll:** Motion is implemented with motion/react. Animation values come from tokens.css;
   respect prefers-reduced-motion. SiteLayout owns the single fixed Navbar outside route
   transitions. Moving content up by 4px hides it; reversing by 4px reveals it.
-- Dialogs fit within the viewport. Reuse the compact form and submission styles, preserve
+- **Dialogs:** Dialogs fit within the viewport. Reuse the compact form and submission styles, preserve
   hover/shadow clearance, and allow necessary vertical scrolling rather than clipping controls.
   Submission dialogs omit the planet name; planet forms omit the group/personal-space name.
-- CapsuleList uses subscribeStageChanges in src/lib/stageTimer.ts to update badges at
+- **Stage updates:** CapsuleList uses subscribeStageChanges in src/lib/stageTimer.ts to update badges at
   the nearest deadline/unlock boundary and on tab/window resume. The detail page reloads
   readable data at a stage boundary. Do not replace database authorization with UI timers.
 
 ## Database schema (do not change)
-Supabase project: time-capsule-final. RLS is ON for every table.
-Setup follows the class SQL Editor workflow; see docs/Supabase設定.md.
+
+**Supabase project:** `time-capsule-final`. **RLS is ON for every table.**
+
+**Setup:** follow the class SQL Editor workflow; see [Supabase設定.md](docs/Supabase設定.md).
 For a NEW/EMPTY project, run supabase/schema.sql for tables, constraints, indexes,
 functions, triggers and privileges, then apply supabase/rls.sql or equivalent GUI policies.
 Do not execute duplicate CREATE POLICY statements after GUI setup.
 Authentication provider and URL settings are configured in the Dashboard.
 Existing databases do not need to rerun setup solely because files were reorganized.
-Times are TIMESTAMPTZ (stored in UTC). Show all times in Taiwan time (Asia/Taipei).
 
+**Time zone:** use `TIMESTAMPTZ` (stored in UTC); show all times in Taiwan time (`Asia/Taipei`).
+
+### `app_user`
+
+```text
 app_user(user_id UUID PK FK -> auth.users(id) ON DELETE CASCADE,
          email VARCHAR(255) NOT NULL UNIQUE,
          username VARCHAR(50) NOT NULL UNIQUE CHECK (TRIM(username) <> ''))
   -- one row per Supabase Auth user, created by a trigger at sign-up.
   -- The password is kept by Supabase Auth (auth.users), never in our tables.
+```
+
+### `app_group`
+
+```text
 app_group(group_id INT PK auto-generated,
           group_name VARCHAR(50) NOT NULL CHECK (TRIM(group_name) <> ''),
           invite_code VARCHAR(10) NOT NULL UNIQUE)  -- generated by create_group
+```
+
+### `group_member`
+
+```text
 group_member(group_id INT FK -> app_group ON DELETE CASCADE,
              user_id UUID FK -> app_user ON DELETE CASCADE,
              role VARCHAR(7) NOT NULL DEFAULT 'member' CHECK (role IN ('creator','member')),
              PK (group_id, user_id))
   -- partial unique index: at most one 'creator' per group
+```
+
+### `capsule`
+
+```text
 capsule(capsule_id INT PK auto-generated,
         group_id INT NULL FK -> app_group ON DELETE CASCADE,
           -- NULL = personal capsule; not NULL = group capsule
@@ -59,127 +90,173 @@ capsule(capsule_id INT PK auto-generated,
         title TEXT NOT NULL CHECK (TRIM(title) <> ''),
         deadline_at TIMESTAMPTZ NOT NULL, unlock_at TIMESTAMPTZ NOT NULL,
         CHECK (deadline_at < unlock_at))
+```
+
+### `submission`
+
+```text
 submission(capsule_id INT FK -> capsule ON DELETE CASCADE,
            user_id UUID FK -> app_user ON DELETE CASCADE,  -- author
            content TEXT NOT NULL CHECK (TRIM(content) <> ''),
            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),  -- set by trigger
            PK (capsule_id, user_id))  -- one submission per user per capsule
-Deleting app_group cascades to group_member and capsule;
-deleting capsule cascades to submission.
+```
 
-## Auth (supabase.auth)
-Sign up: supabase.auth.signUp({ email, password, options: { data: { username } } })
-  -- a trigger copies id, email and username into app_user.
-Log in:  supabase.auth.signInWithPassword({ email, password })
-Log out: supabase.auth.signOut()
-Current user id: (await supabase.auth.getUser()).data.user.id  -- equals app_user.user_id
-Listen with supabase.auth.onAuthStateChange to switch between logged-in and logged-out views.
+**Cascade deletes:** deleting `app_group` cascades to `group_member` and `capsule`; deleting `capsule` cascades to `submission`.
+
+## Authentication (Supabase Auth)
+
+- **Email/password:** Users sign up and log in with email and password through Supabase Auth.
+  Use supabase.auth.signUp(), signInWithPassword() and signOut() for these actions.
+- **Sign-up metadata:** Sign-up collects a username and passes it as options.data.username:
+  supabase.auth.signUp({ email, password, options: { data: { username } } }).
+  This project uses username, not the lecture example's name field.
+- **Profile creation:** Do not insert app_user rows in the front end. The database trigger
+  on_auth_user_created (function public.handle_new_user()) creates them after an
+  INSERT on auth.users, using NEW.id, NEW.email and
+  trim(NEW.raw_user_meta_data ->> 'username'). The username is required and unique.
+- **Password storage:** Supabase Auth manages accounts and password hashes in auth.users. Keep application
+  profiles in public.app_user; never store passwords in application tables.
+- **Protected pages:** Pages that require login (/overview, /personal, /groups/:groupId and
+  /capsules/:capsuleId) must check the session through RequireAuth. While the initial
+  auth state is loading, show a loading state; when there is no session, redirect
+  to /, this project's public landing page and login entry. The login dialog opens
+  with ?auth=login; do not introduce a separate /login route. / and /about stay public.
+- **Session state:** Reuse AuthProvider/useAuth for session and profile state. Restore the initial
+  session and listen with supabase.auth.onAuthStateChange for login/logout changes;
+  unsubscribe when the provider unmounts. The authenticated user's id equals
+  app_user.user_id; handle a missing user/session before accessing the id.
+- **Client and keys:** Use only the publishable key (or legacy anon key) in the front end, never a
+  secret / service_role key. Reuse src/supabaseClient.ts. RLS remains responsible
+  for database authorization; a front-end route guard does not replace it.
+- **Success and errors:** Check errors from auth calls. Login success goes to /overview. After sign-up,
+  go to /overview only if Supabase returns a session; otherwise show the email
+  confirmation notice and switch to the login dialog. Logout success returns to /.
 
 ## Functions (call with supabase.rpc)
+
+```text
 is_username_available(p_username VARCHAR) RETURNS BOOLEAN
   -- call before signUp; a taken username otherwise fails with a generic
   --   "Database error saving new user" message.
+
 create_group(p_group_name VARCHAR) RETURNS INT  -- new group_id
   -- inserts app_group (generates invite_code) and the caller as 'creator',
   --   in one transaction. Error: 'Group name cannot be blank'.
+
 join_group(p_invite_code VARCHAR) RETURNS INT  -- joined group_id
   -- case-insensitive. Errors: 'Invalid invite code',
   --   'You have already joined this group'.
   -- invite codes are 6 characters (A-Z and 2-9, no look-alikes), e.g. 7WG3NC
+
 get_capsule_contributors(p_capsule_id INT) RETURNS TABLE(user_id UUID, username VARCHAR)
   -- who has submitted to a capsule (usernames only, never content), ordered by
   --   updated_at; use it to draw the hexagon tiles before unlock_at.
   -- Error: 'Capsule not found' if the user cannot see the capsule.
-These functions use the logged-in user (auth.uid()); never pass a user id.
+```
+
+**Caller identity:** `create_group`, `join_group` and `get_capsule_contributors` derive the caller from `auth.uid()`; never pass a user id. `is_username_available` accepts only a username and can be called before login.
 
 ## What the database enforces (RLS + triggers)
-- Personal capsule: only its creator can see it, edit it, delete it and write in it.
-- Group capsule: only current members of the group can see it; any member can create one.
-- Only the capsule's creator (still a member, for a group capsule) can edit or delete it.
+
+- **Personal planets:** Personal capsule: only its creator can see it, edit it, delete it and write in it.
+- **Group planets:** Group capsule: only current members of the group can see it; any member can create one.
+- **Planet ownership:** Only the capsule's creator (still a member, for a group capsule) can edit or delete it.
   A group creator has no extra rights over other members' capsules.
-- Capsule edits: title and times only before the existing unlock_at; deadline_at and
+- **Editing times:** Capsule edits: title and times only before the existing unlock_at; deadline_at and
   unlock_at may only stay the same or move later. Deleting is allowed at any time.
-- Submissions: insert / update / delete only your own, only before deadline_at.
-- Reading submissions: before deadline_at you can read your own; after unlock_at every
+- **Submission writes:** Submissions: insert / update / delete only your own, only before deadline_at.
+- **Submission reads:** Reading submissions: before deadline_at you can read your own; after unlock_at every
   member (or the owner of a personal capsule) can read all of them; between deadline_at
   and unlock_at nothing is readable.
-- updated_at is set by a trigger on insert and when content changes; never send it.
-- Groups can only be created through create_group and joined through join_group.
-- A member can leave (delete their own group_member row); their submissions stay.
+- **Updated timestamp:** updated_at is set by a trigger on insert and when content changes; never send it.
+- **Group creation/joining:** Groups can only be created through create_group and joined through join_group.
+- **Leaving/deleting groups:** A member can leave (delete their own group_member row); their submissions stay.
   The creator cannot leave; the creator can delete the group.
-- RLS errors: a blocked insert returns an error; a blocked update or delete returns
+- **Blocked operations:** RLS errors: a blocked insert returns an error; a blocked update or delete returns
   no error and changes 0 rows. Use .select() after update/delete to check that a row
   was changed, and show an error if none was.
 
 ## Rules
-- Do not modify the database schema.
-- Use column names exactly as in the schema.
-- Never send the auto-generated ids (group_id, capsule_id) or updated_at on insert.
+
+- **Schema:** Do not modify the database schema.
+- **Column names:** Use column names exactly as in the schema.
+- **Generated values and foreign keys:** Never send the auto-generated ids (group_id, capsule_id) or updated_at on insert.
   Do send the foreign keys: capsule.user_id and submission.user_id = the current
   user's id; capsule.group_id = the group (or null for a personal capsule);
   submission.capsule_id = the capsule.
-- Writes to several tables: always call a function with rpc().
-- Use the client in src/supabaseClient.ts; do not create another.
-- Never put a secret / service_role key in the front end; use only the publishable key in .env.
-- Check error after every Supabase call; show error.message (translated in src/lib/errors.ts).
-- capsule and app_user are linked twice (capsule.user_id, and through submission), so a
+- **Transactions:** Writes to several tables: always call a function with rpc().
+- **Shared client:** Use the client in src/supabaseClient.ts; do not create another.
+- **Front-end keys:** Never put a secret / service_role key in the front end; use only the publishable key in .env.
+- **Errors:** Check error after every Supabase call; show error.message (translated in src/lib/errors.ts).
+- **Explicit joins:** capsule and app_user are linked twice (capsule.user_id, and through submission), so a
   nested select from capsule MUST name the FK: app_user!capsule_user_id_fkey(username).
   Select the creator relationship explicitly rather than relying on implicit FK selection.
-- Do not store a capsule status. Derive the stage from the time:
+- **Derived stages:** Do not store a capsule status. Derive the stage from the time:
   now < deadline_at: submitting; deadline_at <= now < unlock_at: waiting to unlock;
   now >= unlock_at: unlocked. Recompute after rescheduling and refresh open pages
   when a boundary passes.
-- If the user already has a submission in a capsule, show Edit / Delete instead of
+- **Existing submission:** If the user already has a submission in a capsule, show Edit / Delete instead of
   another Create action.
-- Validate before sending: required fields, email format, blank or whitespace-only
+- **Validation:** Validate before sending: required fields, email format, blank or whitespace-only
   username, group_name, title or content, missing dates, deadline_at >= unlock_at,
   and moving either time earlier. Validate both create and edit forms; the database
   remains the final check.
-- Show clear messages for a taken email or username, wrong credentials, invalid invite
+- **User feedback:** Show clear messages for a taken email or username, wrong credentials, invalid invite
   codes and already-joined groups. Never treat a failed operation as success.
-- Confirm before deleting a capsule (all its submissions are deleted), before deleting
+- **Destructive actions:** Confirm before deleting a capsule (all its submissions are deleted), before deleting
   a group (its memberships, capsules and submissions are deleted) and before leaving
   a group (submissions stay, but access to the group is lost).
-- Show loading states; disable a submit button while its request is pending. Show
+- **Loading and refresh:** Show loading states; disable a submit button while its request is pending. Show
   empty states for no groups, capsules or submissions. On failure keep the form input.
   Reload affected lists after a successful change.
 
 ## User stories
-US1 Sign up: a form with email, password and username; validate required fields,
-    email format and nonblank username; rpc('is_username_available') then
-    supabase.auth.signUp with username in options.data; show error.message on failure;
-    then go to /overview if signUp returns a session, otherwise show the email-confirmation
-    notice and switch to the login dialog.
-US2 Log in / Log out: a form with email and password; validate required fields and
-    email format; supabase.auth.signInWithPassword; show error.message on failure;
-    then go to /overview. Log out from the application navbar ->
-    supabase.auth.signOut(), then return to /.
-US3 Personal capsules: a 我的星群 page listing capsules where group_id is null
-    and user_id is the current user (title and stage on cards, times on the detail page); a form to
-    create one; Edit (title, later times only) shown only before unlock_at; Delete
-    always shown to the creator; one submission per capsule with a text box, editable
-    until deadline_at. The detail page shows deadline/unlock dates and the stage.
-    After unlock_at, selecting a submission opens its content and updated_at in a reading dialog.
-    List: .from('capsule').select('..., app_user!capsule_user_id_fkey(username)')
-    .is('group_id', null).eq('user_id', me); tiles from rpc('get_capsule_contributors').
-US4 Groups: 星群總覽 lists the user's groups
-    (nested select group_member -> app_group(group_id, group_name, invite_code));
-    roles are displayed in the members drawer;
-    create a group -> rpc('create_group') and show its invite_code with a Copy button;
-    join with an invite code -> rpc('join_group'); a Leave button only for members
-    (delete own group_member row); a Delete button only for the creator
-    (delete app_group; it cascades).
-US5 Group capsules: on a group page, list capsules (title, stage and creator;
-    deadline/unlock dates are on the detail page) with .from('capsule').select().eq('group_id', ...); a form to create one;
-    Edit / Delete only for the capsule's creator (Edit only before unlock_at); one
-    submission per member with a text box, editable until deadline_at. Before
-    unlock_at, show dates and stage but never expose others' submission contents. After
-    unlock_at, selecting a submission opens its content with the author username
-    (rpc('get_capsule_contributors') for names; .from('submission') for content).
 
+### US1 — Sign up
+
+- **Screen:** a form with email, password and username; validate required fields, email format and nonblank username.
+- **Operation:** `rpc('is_username_available')`, then `supabase.auth.signUp` with username in `options.data`.
+- **Result:** show `error.message` on failure. Go to `/overview` if sign-up returns a session; otherwise show the email-confirmation notice and switch to the login dialog.
+- **Data:** Supabase-managed `auth.users` stores the account; the signup trigger creates `app_user(user_id, email, username)`. Passwords are not stored in `app_user`.
+
+### US2 — Log in / Log out
+
+- **Screen:** a login form with email and password; validate required fields and email format. The application Navbar provides Logout.
+- **Operation:** `supabase.auth.signInWithPassword`; show `error.message` on failure. Logout calls `supabase.auth.signOut()`.
+- **Result:** login success goes to `/overview`; logout success returns to `/`.
+- **Data:** Supabase Auth manages account/session state; read `app_user(user_id, email, username)` for the current profile. No separate login/password table is needed.
+
+### US3 — Personal planets
+
+- **Screen:** 我的星群 lists personal planets with title and stage. The detail page shows deadline/unlock dates and stage; a form creates a planet. Show Edit (title, later times only) only before unlock; show Delete to the creator at any time.
+- **Submission:** one text submission per user per planet, editable until `deadline_at`. After unlock, selecting a submission opens its content and `updated_at` in a reading dialog.
+- **Operation:** list with `.from('capsule').select('..., app_user!capsule_user_id_fkey(username)').is('group_id', null).eq('user_id', me)`; get tiles with `rpc('get_capsule_contributors')`. Create/edit/delete planets through `capsule`; insert/update/delete/read content through `submission`.
+- **Data:** `capsule(capsule_id, group_id, user_id, title, deadline_at, unlock_at)` with `group_id IS NULL`; `submission(capsule_id, user_id, content, updated_at)`; `app_user(user_id, username)` for author names. Derive stage from time, not a stored status column.
+
+### US4 — Groups
+
+- **Screen:** 星群總覽 lists the user's groups. The members drawer shows member roles; creating a group displays its invite code with Copy. Allow joining by invite code, leaving only as a member, and deleting only as the group creator.
+- **Operation:** nested select `group_member -> app_group(group_id, group_name, invite_code)`; read members through `group_member -> app_user(username)`. Use `rpc('create_group')` and `rpc('join_group')`; leaving deletes the caller's `group_member` row, while deleting `app_group` cascades to related data.
+- **Data:** `app_group(group_id, group_name, invite_code)`, `group_member(group_id, user_id, role)` and `app_user(user_id, username)`. Creating a group and its creator membership is one transaction.
+
+### US5 — Group planets
+
+- **Screen:** the group page lists planets with title, stage and creator; deadline/unlock dates are on the detail page. Provide a creation form. Show Edit/Delete only to the planet creator, with Edit only before unlock.
+- **Submission:** one submission per member per planet, editable until `deadline_at`. Before unlock, show times/stage but never expose other members' submission contents. After unlock, selecting a submission shows content and author username.
+- **Operation:** `.from('capsule').select().eq('group_id', ...)` for the list; create/edit/delete through `capsule`. Use `rpc('get_capsule_contributors')` for names and `submission` for content and submission writes.
+- **Data:** `capsule(capsule_id, group_id, user_id, title, deadline_at, unlock_at)`, `submission(capsule_id, user_id, content, updated_at)`, `group_member(group_id, user_id, role)` for membership and `app_user(user_id, username)` for author names.
+
+**Missing from the schema:** none for the requirements above. If a feature changes, update its user story first. If it needs a table or column that does not exist, document the missing data and resolve the schema design before building the screen; do not invent columns in front-end code or change the schema without an explicit request.
 
 ## Validation
-- Run npm run lint, npm run build, and
-  node --experimental-strip-types --test tests/*.test.mjs.
-- Local unit tests cover Navbar scroll thresholds, list stage scheduling/resume, and
-  complete username layout. They do not establish live Supabase or browser acceptance.
+
+Run from the project root:
+
+```powershell
+npm run lint
+npm run build
+node --experimental-strip-types --test tests/*.test.mjs
+```
+
+**Manual checks:** check displayed errors and failure cases, not only success. When validating a user story, confirm the expected database rows and test access as logged out, user A and user B.
