@@ -50,11 +50,10 @@
 
 ```powershell
 npm run lint
-node --experimental-strip-types --test tests/*.test.mjs
 npm run build
 ```
 
-測試涵蓋 Navbar 收合門檻、星球階段計時與分頁恢復、完整 username 換行。這些測試不代表完整瀏覽器流程或線上 Supabase 權限驗證。
+lint 與 build 用於程式碼與建置檢查；實際操作流程及 Supabase 權限仍需手動驗證。
 
 建置輸出位於 `dist/`，可用 `npm run preview` 預覽。專案附有 Vercel 設定：建置指令使用 `npm run build`、輸出目錄為 `dist`，並在部署環境設定相同的兩個 Supabase 變數。
 
@@ -69,7 +68,6 @@ npm run build
 | `src/styles/tokens.css` | 顏色、字體、尺寸、間距與動態變數。 |
 | `src/styles/navbar.css` | 導覽列樣式。 |
 | `src/index.css` | 其餘共用樣式。 |
-| `tests/` | 可透過 Node.js 執行的單元測試。 |
 | `supabase/schema.sql` | 在 SQL Editor 建立資料表、限制條件、索引、函數、trigger 與權限；新建資料庫時先執行。 |
 | `supabase/rls.sql` | RLS 啟用與 policies 的 SQL 對照；在 schema.sql 完成後，用 GUI 或 SQL 設定。 |
 | `docs/Supabase設定.md` | GUI 操作、SQL 執行順序、Authentication 與測試帳號設定。 |

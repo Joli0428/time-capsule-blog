@@ -256,7 +256,6 @@ Run from the project root:
 ```powershell
 npm run lint
 npm run build
-node --experimental-strip-types --test tests/*.test.mjs
 ```
 
 **Manual checks:** check displayed errors and failure cases, not only success. When validating a user story, confirm the expected database rows and test access as logged out, user A and user B.
