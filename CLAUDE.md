@@ -165,14 +165,18 @@ get_capsule_contributors(p_capsule_id INT) RETURNS TABLE(user_id UUID, username 
   A group creator has no extra rights over other members' capsules.
 - **Editing times:** Capsule edits: title and times only before the existing unlock_at; deadline_at and
   unlock_at may only stay the same or move later. Deleting is allowed at any time.
+  The `capsule_update_check` trigger (function `public.capsule_check_update()`) enforces the edit rules.
 - **Submission writes:** Submissions: insert / update / delete only your own, only before deadline_at.
 - **Submission reads:** Reading submissions: before deadline_at you can read your own; after unlock_at every
   member (or the owner of a personal capsule) can read all of them; between deadline_at
   and unlock_at nothing is readable.
-- **Updated timestamp:** updated_at is set by a trigger on insert and when content changes; never send it.
+- **Updated timestamp:** The `submission_updated_at` trigger (function `public.submission_set_updated_at()`)
+  sets `updated_at` on insert or when content changes. Never send `updated_at`.
 - **Group creation/joining:** Groups can only be created through create_group and joined through join_group.
 - **Leaving/deleting groups:** A member can leave (delete their own group_member row); their submissions stay.
   The creator cannot leave; the creator can delete the group.
+  The `group_member_creator_guard` trigger (function `public.group_member_protect_creator()`)
+  protects the creator's membership.
 - **Blocked operations:** RLS errors: a blocked insert returns an error; a blocked update or delete returns
   no error and changes 0 rows. Use .select() after update/delete to check that a row
   was changed, and show an error if none was.
