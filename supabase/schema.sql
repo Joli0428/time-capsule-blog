@@ -112,27 +112,7 @@ create trigger submission_updated_at
   before insert or update on public.submission
   for each row execute function public.submission_set_updated_at();
 
--- T3. A personal capsule only accepts a submission from its creator
-create or replace function public.submission_check_personal_author()
-returns trigger language plpgsql set search_path = ''
-as $$
-declare
-  v_group_id int;
-  v_creator  uuid;
-begin
-  select c.group_id, c.user_id into v_group_id, v_creator
-  from public.capsule c where c.capsule_id = new.capsule_id;
-  if v_group_id is null and v_creator <> new.user_id then
-    raise exception 'Only the creator can write in a personal capsule';
-  end if;
-  return new;
-end;
-$$;
-create trigger submission_personal_author
-  before insert or update on public.submission
-  for each row execute function public.submission_check_personal_author();
-
--- T4. Capsule edits: title/times only before the existing unlock_at,
+-- T3. Capsule edits: title/times only before the existing unlock_at,
 --     times may only stay the same or move later; owner/group cannot change
 create or replace function public.capsule_check_update()
 returns trigger language plpgsql set search_path = ''
@@ -158,7 +138,7 @@ create trigger capsule_update_check
   before update on public.capsule
   for each row execute function public.capsule_check_update();
 
--- T5. Protect the creator: no leaving, demoting or moving;
+-- T4. Protect the creator: no leaving, demoting or moving;
 --     cascaded removal when the whole group is deleted is allowed
 create or replace function public.group_member_protect_creator()
 returns trigger language plpgsql set search_path = ''
