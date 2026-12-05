@@ -68,7 +68,6 @@ create unique index group_member_one_creator
 create index group_member_user_idx on public.group_member (user_id);
 create index capsule_group_idx on public.capsule (group_id);
 create index capsule_user_idx on public.capsule (user_id);
-create index submission_user_idx on public.submission (user_id);
 
 -------------------------------------------------------------------------------
 -- 02_triggers

@@ -67,10 +67,12 @@ export default function CapsulePage() {
       ? await supabase.from('submission').select('capsule_id, user_id, content, updated_at')
         .eq('capsule_id', id).eq('user_id', me).maybeSingle()
       : { data: null, error: null }
-    // 4. after unlock everyone's submissions are readable
-    const every = stage === 'unlocked'
-      ? await supabase.from('submission').select('capsule_id, user_id, content, updated_at')
-        .eq('capsule_id', id).order('updated_at')
+    // 4. after unlock, only group capsules need to sort multiple submissions
+    const readable = stage === 'unlocked'
+      ? supabase.from('submission').select('capsule_id, user_id, content, updated_at').eq('capsule_id', id)
+      : null
+    const every = readable
+      ? await (c.group_id === null ? readable : readable.order('updated_at'))
       : { data: [], error: null }
 
     const firstError = contrib.error ?? own.error ?? every.error
