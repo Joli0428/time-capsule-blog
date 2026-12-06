@@ -1,12 +1,7 @@
--- 拾光星群 Starlight Memories — database schema (Supabase project: time-capsule-final)
--- SQL Editor: tables, constraints, indexes, triggers, functions and privileges.
--- NEW/EMPTY project: execute this file FIRST, then configure RLS using rls.sql
--- or its equivalent GUI policies. Finish both steps before using the application.
--- Authentication GUI settings are documented in ../docs/Supabase設定.md.
--- Existing projects do not need to rerun setup merely because files were merged.
+-- 拾光星群 Database Schema
 
 -------------------------------------------------------------------------------
--- 01_tables_and_constraints
+-- 01 Table, Constraint, Index
 -------------------------------------------------------------------------------
 create table public.app_user (
   user_id  uuid primary key,
@@ -27,7 +22,7 @@ create table public.group_member (
   primary key (group_id, user_id)
 );
 
--- NULL group_id means a personal planet.
+-- group_id 為 NULL 表示個人膠囊。
 create table public.capsule (
   capsule_id  int generated always as identity primary key,
   group_id    int null references public.app_group(group_id) on delete cascade,
@@ -45,7 +40,7 @@ create table public.submission (
   primary key (capsule_id, user_id)
 );
 
--- Link the application profile to its Supabase Auth account.
+-- 將使用者資料連到對應的 Supabase Auth 帳號。
 alter table public.app_user
   add constraint app_user_user_id_fkey foreign key (user_id)
   references auth.users(id) on delete cascade;
@@ -62,7 +57,7 @@ alter table public.capsule
 alter table public.submission
   add constraint submission_content_check check (trim(content) <> '');
 
--- at most one creator per group
+-- 每個群組最多一位建立者。
 create unique index group_member_one_creator
   on public.group_member (group_id) where role = 'creator';
 create index group_member_user_idx on public.group_member (user_id);
@@ -70,9 +65,9 @@ create index capsule_group_idx on public.capsule (group_id);
 create index capsule_user_idx on public.capsule (user_id);
 
 -------------------------------------------------------------------------------
--- 02_triggers
+-- 02 Trigger
 -------------------------------------------------------------------------------
--- T1. Sign-up: create the app_user row automatically
+-- T1：註冊後自動建立 app_user 紀錄。
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -86,8 +81,7 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- T2. submission.updated_at: set on insert and only when content really changes;
---     also forbid moving a submission to another capsule or author
+-- T2：新增或變更內容時記錄投稿時間，禁止更換膠囊或投稿者。
 create or replace function public.submission_set_updated_at()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -111,8 +105,7 @@ create trigger submission_updated_at
   before insert or update on public.submission
   for each row execute function public.submission_set_updated_at();
 
--- T3. Capsule edits: title/times only before the existing unlock_at,
---     times may only stay the same or move later; owner/group cannot change
+-- T3：解鎖前才能改名稱或時程，時間只能維持或延後，禁止更換群組或建立者。
 create or replace function public.capsule_check_update()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -137,8 +130,7 @@ create trigger capsule_update_check
   before update on public.capsule
   for each row execute function public.capsule_check_update();
 
--- T4. Protect the creator: no leaving, demoting or moving;
---     cascaded removal when the whole group is deleted is allowed
+-- T4：保護建立者的成員紀錄，刪除整個群組時可連帶刪除。
 create or replace function public.group_member_protect_creator()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -164,11 +156,12 @@ create trigger group_member_creator_guard
   for each row execute function public.group_member_protect_creator();
 
 -------------------------------------------------------------------------------
--- 03_functions  (helpers are moved to schema "private" in 05;
---                create_group is replaced by the 6-character version in 06)
+-- 03 RLS 輔助函數（private，不對前端開放）
 -------------------------------------------------------------------------------
--- Helper functions used by RLS (security definer avoids RLS recursion)
-create or replace function public.is_group_member(p_group_id int)
+create schema if not exists private;
+
+-- 以擁有者權限查詢成員，避免 RLS 規則反覆呼叫自己。
+create or replace function private.is_group_member(p_group_id int)
 returns boolean language sql stable security definer set search_path = ''
 as $$
   select exists (
@@ -177,7 +170,7 @@ as $$
   );
 $$;
 
-create or replace function public.is_group_creator(p_group_id int)
+create or replace function private.is_group_creator(p_group_id int)
 returns boolean language sql stable security definer set search_path = ''
 as $$
   select exists (
@@ -186,7 +179,7 @@ as $$
   );
 $$;
 
-create or replace function public.shares_group_with(p_user_id uuid)
+create or replace function private.shares_group_with(p_user_id uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $$
   select exists (
@@ -197,7 +190,10 @@ as $$
   );
 $$;
 
--- Sign-up page: check a username before calling signUp
+-------------------------------------------------------------------------------
+-- 04 RPC Functions
+-------------------------------------------------------------------------------
+-- 註冊前檢查使用者名稱是否可用。
 create or replace function public.is_username_available(p_username varchar)
 returns boolean language sql stable security definer set search_path = ''
 as $$
@@ -206,12 +202,13 @@ as $$
   );
 $$;
 
--- create_group: app_group + creator membership in ONE transaction
+-- 同一交易建立群組和建立者紀錄，邀請碼為 6 碼大寫英數。
 create or replace function public.create_group(p_group_name varchar)
 returns int language plpgsql security definer set search_path = ''
 as $$
 declare
   v_uid      uuid := auth.uid();
+  v_chars    constant text := 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   v_code     varchar(10);
   v_group_id int;
 begin
@@ -222,7 +219,8 @@ begin
     raise exception 'Group name cannot be blank';
   end if;
   loop
-    v_code := upper(substr(md5(gen_random_uuid()::text), 1, 8));
+    select string_agg(substr(v_chars, 1 + floor(random() * length(v_chars))::int, 1), '')
+      into v_code from generate_series(1, 6);
     exit when not exists (select 1 from public.app_group g where g.invite_code = v_code);
   end loop;
   insert into public.app_group (group_name, invite_code)
@@ -234,7 +232,7 @@ begin
 end;
 $$;
 
--- join_group: find the group by invite code, then add the caller as a member
+-- 依邀請碼找群組，並將呼叫者加入為成員。
 create or replace function public.join_group(p_invite_code varchar)
 returns int language plpgsql security definer set search_path = ''
 as $$
@@ -261,31 +259,7 @@ begin
 end;
 $$;
 
--- Who may call what
-revoke execute on function public.create_group(varchar), public.join_group(varchar),
-  public.is_group_member(int), public.is_group_creator(int), public.shares_group_with(uuid),
-  public.is_username_available(varchar)
-  from public, anon;
-grant execute on function public.create_group(varchar), public.join_group(varchar),
-  public.is_group_member(int), public.is_group_creator(int), public.shares_group_with(uuid)
-  to authenticated;
-grant execute on function public.is_username_available(varchar) to anon, authenticated;
-revoke execute on function public.handle_new_user() from public, anon, authenticated;
-
--------------------------------------------------------------------------------
--- 05_move_rls_helpers_private  (keep RLS helpers out of the public API)
--------------------------------------------------------------------------------
-create schema if not exists private;
-grant usage on schema private to authenticated;
-alter function public.is_group_member(int)    set schema private;
-alter function public.is_group_creator(int)   set schema private;
-alter function public.shares_group_with(uuid) set schema private;
-
--------------------------------------------------------------------------------
--- 06_contributors_and_short_invite_code
--------------------------------------------------------------------------------
--- Who has submitted to a capsule (usernames only, never content).
--- Callable only by someone who can see the capsule (owner of a personal capsule / current member).
+-- 確認膠囊的讀取權限後，只回傳投稿者的編號和名稱。
 create or replace function public.get_capsule_contributors(p_capsule_id int)
 returns table (user_id uuid, username varchar)
 language plpgsql stable security definer set search_path = ''
@@ -309,35 +283,19 @@ begin
     order by s.updated_at;
 end;
 $$;
-revoke execute on function public.get_capsule_contributors(int) from public, anon;
-grant execute on function public.get_capsule_contributors(int) to authenticated;
 
--- Invite codes: 6 characters, no look-alikes (0/O, 1/I/L)
-create or replace function public.create_group(p_group_name varchar)
-returns int language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_uid      uuid := auth.uid();
-  v_chars    text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  v_code     varchar(10);
-  v_group_id int;
-begin
-  if v_uid is null then
-    raise exception 'Please log in first';
-  end if;
-  if p_group_name is null or trim(p_group_name) = '' then
-    raise exception 'Group name cannot be blank';
-  end if;
-  loop
-    select string_agg(substr(v_chars, 1 + floor(random() * length(v_chars))::int, 1), '')
-      into v_code from generate_series(1, 6);
-    exit when not exists (select 1 from public.app_group g where g.invite_code = v_code);
-  end loop;
-  insert into public.app_group (group_name, invite_code)
-  values (trim(p_group_name), v_code)
-  returning group_id into v_group_id;
-  insert into public.group_member (group_id, user_id, role)
-  values (v_group_id, v_uid, 'creator');
-  return v_group_id;
-end;
-$$;
+-------------------------------------------------------------------------------
+-- 05 Grant / Revoke Privileges
+-------------------------------------------------------------------------------
+grant usage on schema private to authenticated;
+revoke execute on function private.is_group_member(int), private.is_group_creator(int),
+  private.shares_group_with(uuid) from public, anon;
+grant execute on function private.is_group_member(int), private.is_group_creator(int),
+  private.shares_group_with(uuid) to authenticated;
+
+revoke execute on function public.create_group(varchar), public.join_group(varchar),
+  public.get_capsule_contributors(int), public.is_username_available(varchar) from public, anon;
+grant execute on function public.create_group(varchar), public.join_group(varchar),
+  public.get_capsule_contributors(int) to authenticated;
+grant execute on function public.is_username_available(varchar) to anon, authenticated;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;

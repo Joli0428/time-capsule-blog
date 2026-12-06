@@ -147,7 +147,7 @@ create_group(p_group_name VARCHAR) RETURNS INT  -- new group_id
 join_group(p_invite_code VARCHAR) RETURNS INT  -- joined group_id
   -- case-insensitive. Errors: 'Invalid invite code',
   --   'You have already joined this group'.
-  -- invite codes are 6 characters (A-Z and 2-9, no look-alikes), e.g. 7WG3NC
+  -- new invite codes are 6 characters (A-Z and 0-9), e.g. 7WG3NC
 
 get_capsule_contributors(p_capsule_id INT) RETURNS TABLE(user_id UUID, username VARCHAR)
   -- who has submitted to a capsule (usernames only, never content), ordered by
